@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { STORE } from '../config';
 
 const pending = (s: string) => !s || s.startsWith('[');
@@ -9,16 +10,23 @@ const handle = (url: string) => '@' + url.replace(/\/+$/, '').split('/').pop();
 
 export default function Footer() {
   const socials = Object.entries(STORE.social).filter(([, url]) => url);
+  const navigate = useNavigate();
+  // Acceso oculto al panel: 5 toques seguidos (en menos de 3 s) sobre el nombre de la empresa.
+  const taps = useRef<number[]>([]);
+  function tap() {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((t) => now - t < 3000), now];
+    if (taps.current.length >= 5) {
+      taps.current = [];
+      navigate('/admin');
+    }
+  }
   return (
     <footer className="footer">
       <div className="contenedor footer-grid">
         <div>
-          <h3>{STORE.legalName}</h3>
-          <p>
-            RIF {STORE.rif}
-            <br />Tienda física en {STORE.city}, Yaracuy.
-            <br />Envíos a toda Venezuela.
-          </p>
+          <h3 onClick={tap} style={{ userSelect: 'none', WebkitTapHighlightColor: 'transparent' }}>{STORE.legalName}</h3>
+          <p>RIF {STORE.rif}</p>
         </div>
         <div>
           <h3>Contacto</h3>
@@ -40,7 +48,6 @@ export default function Footer() {
               ))}
             </p>
           )}
-          <p className="small"><Link to="/admin">Administración</Link></p>
         </div>
       </div>
     </footer>
