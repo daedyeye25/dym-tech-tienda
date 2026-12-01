@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fetchAllProducts, storageUsed } from '../../lib/admin';
-import { fold, isSoldOut, usd } from '../../lib/format';
+import { isSoldOut, usd } from '../../lib/format';
+import { matches, parseQuery } from '../../lib/search';
 import { STORAGE_LIMIT_BYTES, thumbUrl } from '../../lib/images';
 import type { Product } from '../../lib/types';
 
@@ -43,8 +44,8 @@ export default function ProductList() {
     let l = (all ?? []).filter(FILTERS[filtro].fn);
     if (cat) l = l.filter((p) => p.category === cat);
     if (q) {
-      const words = fold(q).split(/\s+/).filter(Boolean);
-      l = l.filter((p) => words.every((w) => fold(`${p.name} ${p.code} ${p.brand}`).includes(w)));
+      const query = parseQuery(q);
+      l = l.filter((p) => matches(p, query));
     }
     return l;
   }, [all, filtro, cat, q]);

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import { PAGE_SIZE } from '../config';
-import { fold, isSoldOut } from '../lib/format';
+import { isSoldOut } from '../lib/format';
+import { matches, parseQuery, relevance } from '../lib/search';
 import { categoriesOf, useCatalog } from '../lib/useCatalog';
 import type { ProductListItem } from '../lib/types';
 
@@ -51,15 +52,18 @@ export default function Catalog() {
     let list = data ?? [];
     if (cat) list = list.filter((p) => p.category === cat);
     if (ocultarAgotados) list = list.filter((p) => !isSoldOut(p.stock));
-    if (q) {
-      const words = fold(q).split(/\s+/).filter(Boolean);
-      list = list.filter((p) => {
-        const hay = fold(`${p.name} ${p.code} ${p.brand ?? ''}`);
-        return words.every((w) => hay.includes(w));
-      });
-    }
-    // Disponibles primero, luego el orden elegido.
-    return [...list].sort((a, b) => Number(isSoldOut(a.stock)) - Number(isSoldOut(b.stock)) || SORTS[orden].fn(a, b));
+    const query = q ? parseQuery(q) : [];
+    // Busca también en la categoría y entiende sinónimos (celular = teléfono).
+    if (q) list = list.filter((p) => matches(p, query));
+    // Disponibles primero; al buscar con el orden por defecto, los más relevantes
+    // (p. ej. la categoría Teléfonos al buscar "celular") van antes.
+    const rel = q && orden === 'nombre' ? new Map(list.map((p) => [p.code, relevance(p, query)])) : null;
+    return [...list].sort(
+      (a, b) =>
+        Number(isSoldOut(a.stock)) - Number(isSoldOut(b.stock)) ||
+        (rel ? rel.get(b.code)! - rel.get(a.code)! : 0) ||
+        SORTS[orden].fn(a, b),
+    );
   }, [data, cat, q, orden, ocultarAgotados]);
 
   // Carga progresiva al llegar al final.
