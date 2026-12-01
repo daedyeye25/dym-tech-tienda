@@ -81,7 +81,11 @@ function safeCode(code: string) {
 }
 
 export async function uploadProductImage(code: string, file: Blob): Promise<ProductImage> {
-  const { thumb, large } = await compressImage(file);
+  return uploadCompressed(code, await compressImage(file));
+}
+
+/** Sube una imagen ya comprimida. Cada producto recibe su propia copia, así borrar la foto de uno no afecta a los demás. */
+export async function uploadCompressed(code: string, { thumb, large }: CompressedImage): Promise<ProductImage> {
   const id = crypto.randomUUID().slice(0, 8);
   const base = `${safeCode(code)}/${id}`;
   const paths = { thumb: `${base}-thumb.webp`, large: `${base}-large.webp` };

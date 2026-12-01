@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { fetchAllProducts, updateProduct } from '../../lib/admin';
 import { MAX_IMAGES, uploadProductImage } from '../../lib/images';
+import SameImage from './SameImage';
 
 interface Row {
   file: string;
@@ -52,6 +53,7 @@ export default function BulkImages() {
   const done = rows.filter((r) => r.ok && r.status.startsWith('Lista')).length;
 
   return (
+    <div>
     <section className="stack">
       <h1>Subida masiva de imágenes</h1>
       <p className="muted">
@@ -78,5 +80,7 @@ export default function BulkImages() {
         </>
       )}
     </section>
+    <SameImage />
+    </div>
   );
 }
