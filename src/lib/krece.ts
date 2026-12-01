@@ -16,12 +16,14 @@ export function initialOptions(): number[] {
 }
 
 /**
- * Precio base de Krece/Cashea = hacia arriba al dólar de (precio efectivo/USDT × Precio USDT ÷ Precio BCV).
+ * Precio base de Krece/Cashea: primero el precio efectivo/USDT se redondea hacia arriba al dólar,
+ * luego × Precio USDT ÷ Precio BCV, y el resultado otra vez hacia arriba al dólar.
  * null si faltan las tasas o el precio.
  */
 export function financedPrice(priceOffer: number | null, usdt: number | null, bcv: number | null): number | null {
   if (priceOffer == null || !usdt || !bcv || !(Number(priceOffer) > 0)) return null;
-  return Math.ceil(Math.round(((Number(priceOffer) * usdt) / bcv) * 1e4) / 1e4);
+  const cash = Math.ceil(Math.round(Number(priceOffer) * 100) / 100);
+  return Math.ceil(Math.round(((cash * usdt) / bcv) * 1e4) / 1e4);
 }
 
 const ceilCents = (n: number) => Math.ceil(Math.round(n * 1e6) / 1e4) / 100;

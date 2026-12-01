@@ -51,7 +51,7 @@ function RatesForm() {
     <div className="stack">
       <h2>Tasas para Krece y Cashea</h2>
       <p className="small muted">
-        Precio Krece = precio efectivo / USDT × Precio USDT ÷ Precio BCV, redondeado hacia arriba al dólar.
+        Precio Krece = precio efectivo / USDT (redondeado hacia arriba al dólar) × Precio USDT ÷ Precio BCV, y el resultado redondeado hacia arriba al dólar.
         Con ese precio se calculan la inicial y las cuotas. Mientras falte alguna tasa, la calculadora Krece no se muestra.
       </p>
       <div className="row" style={{ flexWrap: 'wrap' }}>

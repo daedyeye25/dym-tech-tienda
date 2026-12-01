@@ -15,7 +15,8 @@ describe('Krece', () => {
   });
   it('precio Krece = efectivo × USDT ÷ BCV, hacia arriba al dólar', () => {
     expect(financedPrice(100, 60, 50)).toBe(120);
-    expect(financedPrice(165.5, 58.4, 47.3)).toBe(205); // 204.33… -> 205
+    expect(financedPrice(165.5, 58.4, 47.3)).toBe(205); // 166 × 58,4 ÷ 47,3 = 204.96… -> 205
+    expect(financedPrice(115.86, 1010, 880.12)).toBe(134); // 116 × 1010 ÷ 880,12 = 133.12… -> 134
     expect(financedPrice(100, 50, 50)).toBe(100);
     expect(financedPrice(100, null, 50)).toBeNull();
     expect(financedPrice(null, 60, 50)).toBeNull();
