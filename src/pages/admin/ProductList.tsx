@@ -1,0 +1,118 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { fetchAllProducts, storageUsed } from '../../lib/admin';
+import { fold, isSoldOut, usd } from '../../lib/format';
+import { STORAGE_LIMIT_BYTES, thumbUrl } from '../../lib/images';
+import type { Product } from '../../lib/types';
+
+const FILTERS: Record<string, { label: string; fn: (p: Product) => boolean }> = {
+  todos: { label: 'Todos', fn: () => true },
+  'sin-imagen': { label: 'Sin imagen', fn: (p) => p.images.length === 0 },
+  agotados: { label: 'Agotados', fn: (p) => isSoldOut(p.stock) },
+  publicados: { label: 'Publicados en la tienda', fn: (p) => p.visible && p.images.length > 0 },
+  ocultos: { label: 'Ocultos a mano', fn: (p) => !p.visible },
+  'no-presentes': { label: 'No presentes en la última carga', fn: (p) => !p.in_last_upload },
+  destacados: { label: 'Destacados', fn: (p) => p.featured },
+};
+
+const PAGE = 50;
+
+export default function ProductList() {
+  const [all, setAll] = useState<Product[] | null>(null);
+  const [error, setError] = useState('');
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const cat = params.get('cat') ?? '';
+  const filtro = FILTERS[params.get('filtro') ?? ''] ? (params.get('filtro') as string) : 'todos';
+  const [shown, setShown] = useState(PAGE);
+
+  useEffect(() => {
+    fetchAllProducts().then(setAll).catch((e: Error) => setError(e.message));
+  }, []);
+
+  function setParam(k: string, v: string) {
+    const n = new URLSearchParams(params);
+    if (v) n.set(k, v);
+    else n.delete(k);
+    setParams(n, { replace: true });
+    setShown(PAGE);
+  }
+
+  const categories = useMemo(() => [...new Set((all ?? []).map((p) => p.category))].sort((a, b) => a.localeCompare(b, 'es')), [all]);
+  const list = useMemo(() => {
+    let l = (all ?? []).filter(FILTERS[filtro].fn);
+    if (cat) l = l.filter((p) => p.category === cat);
+    if (q) {
+      const words = fold(q).split(/\s+/).filter(Boolean);
+      l = l.filter((p) => words.every((w) => fold(`${p.name} ${p.code} ${p.brand}`).includes(w)));
+    }
+    return l;
+  }, [all, filtro, cat, q]);
+
+  const used = all ? storageUsed(all) : 0;
+  const pct = Math.min(100, (used / STORAGE_LIMIT_BYTES) * 100);
+  const counts = useMemo(() => all && {
+    total: all.length,
+    sinImagen: all.filter((p) => p.images.length === 0).length,
+    publicados: all.filter(FILTERS.publicados.fn).length,
+  }, [all]);
+
+  return (
+    <section className="stack">
+      <h1>Productos</h1>
+      {error && <p className="aviso aviso-error">{error}</p>}
+      {counts && (
+        <div className="kpis">
+          <div className="kpi"><b>{counts.total}</b>en total</div>
+          <div className="kpi"><b>{counts.publicados}</b>publicados</div>
+          <div className="kpi"><b>{counts.sinImagen}</b>sin imagen (ocultos)</div>
+          <div className="kpi">
+            <b>{(used / 1024 / 1024).toFixed(1)} MB</b>de 1 GB en imágenes
+            <div className="barra" style={{ marginTop: 6 }}><span style={{ width: `${pct}%`, background: pct > 80 ? 'var(--error)' : undefined }} /></div>
+          </div>
+        </div>
+      )}
+      {pct > 80 && <p className="aviso aviso-error">El espacio de imágenes está por encima del 80 %. Considera borrar imágenes de productos que ya no vendes.</p>}
+
+      <div className="filtros">
+        <input className="input buscar" type="search" placeholder="Buscar por nombre, código o marca…" aria-label="Buscar" value={q} onChange={(e) => setParam('q', e.target.value)} />
+        <select className="input" aria-label="Categoría" value={cat} onChange={(e) => setParam('cat', e.target.value)}>
+          <option value="">Todas las categorías</option>
+          {categories.map((c) => <option key={c}>{c}</option>)}
+        </select>
+        <select className="input" aria-label="Filtro" value={filtro} onChange={(e) => setParam('filtro', e.target.value === 'todos' ? '' : e.target.value)}>
+          {Object.entries(FILTERS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
+        </select>
+      </div>
+
+      {!all && !error && <p className="cargando">Cargando…</p>}
+      {all && <p className="small muted">{list.length} productos</p>}
+      <div className="tabla-wrap">
+        <table className="tabla">
+          <thead>
+            <tr><th></th><th>Código</th><th>Nombre</th><th>Categoría</th><th className="num">Stock</th><th className="num">Efectivo</th><th className="num">Transf.</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+            {list.slice(0, shown).map((p) => (
+              <tr key={p.code}>
+                <td>{p.images[0] ? <img src={thumbUrl(p.images[0])} alt="" loading="lazy" /> : <span className="small muted">—</span>}</td>
+                <td><Link to={`/admin/productos/${encodeURIComponent(p.code)}`}>{p.code}</Link></td>
+                <td><Link to={`/admin/productos/${encodeURIComponent(p.code)}`} style={{ color: 'inherit' }}>{p.name}</Link></td>
+                <td>{p.category}</td>
+                <td className="num">{Number(p.stock)}</td>
+                <td className="num">{usd(p.price_offer)}</td>
+                <td className="num">{usd(p.price_max)}</td>
+                <td className="small">
+                  {!p.visible ? 'Oculto' : p.images.length === 0 ? 'Falta imagen' : 'Publicado'}
+                  {p.featured && ' · ★'}
+                  {!p.in_last_upload && ' · no presente'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {shown < list.length && <button className="btn btn-secundario" onClick={() => setShown((s) => s + PAGE)}>Ver más</button>}
+    </section>
+  );
+}

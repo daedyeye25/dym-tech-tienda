@@ -1,0 +1,34 @@
+export interface ProductImage {
+  id: string;
+  thumb: string; // ruta en Storage de la miniatura (~400 px)
+  large: string; // ruta en Storage de la versión grande (~1000 px)
+  bytes: number; // tamaño total de ambas, para estimar el uso de Storage
+}
+
+export interface Spec {
+  k: string;
+  v: string;
+}
+
+export interface Product {
+  code: string;
+  name: string;
+  category: string;
+  stock: number;
+  price_max: number | null;
+  price_offer: number | null;
+  description: string;
+  brand: string;
+  specs: Spec[];
+  images: ProductImage[];
+  featured: boolean;
+  visible: boolean;
+  in_last_upload: boolean;
+  updated_at: string;
+}
+
+/** Columnas que necesita el catálogo (sin descripción ni specs para pesar menos). */
+export const LIST_COLUMNS =
+  'code,name,category,stock,price_max,price_offer,brand,images,featured,visible,in_last_upload,updated_at' as const;
+
+export type ProductListItem = Omit<Product, 'description' | 'specs'>;

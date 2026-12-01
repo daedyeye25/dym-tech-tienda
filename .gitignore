@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.env.local
+*.local
+# Nunca subir el Excel de inventario (contiene Costo Unitario)
+*.xls
+*.xlsx

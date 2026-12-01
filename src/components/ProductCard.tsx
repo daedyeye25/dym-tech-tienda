@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { cart } from '../lib/cart';
+import { isSoldOut } from '../lib/format';
+import { thumbUrl } from '../lib/images';
+import type { ProductListItem } from '../lib/types';
+import Prices from './Prices';
+import Stock from './Stock';
+
+export function Placeholder() {
+  return (
+    <div className="placeholder">
+      <img src="./icon-192.png" alt="" loading="lazy" width="96" height="96" />
+    </div>
+  );
+}
+
+export default function ProductCard({ p }: { p: ProductListItem }) {
+  const [added, setAdded] = useState(false);
+  const soldOut = isSoldOut(p.stock);
+  const img = p.images?.[0];
+  const hasOffer = p.price_offer !== null && p.price_max !== null && Number(p.price_offer) < Number(p.price_max);
+
+  function add() {
+    cart.add({ code: p.code, name: p.name, stock: Number(p.stock), price_max: p.price_max, price_offer: p.price_offer, thumb: img?.thumb });
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1500);
+  }
+
+  return (
+    <article className="tarjeta">
+      <Link to={`/producto/${encodeURIComponent(p.code)}`} className="tarjeta-img" tabIndex={-1} aria-hidden="true">
+        {img ? <img src={thumbUrl(img)} alt="" loading="lazy" decoding="async" width="400" height="400" /> : <Placeholder />}
+        {soldOut ? <span className="etiqueta">Agotado</span> : hasOffer && <span className="etiqueta etiqueta-oferta">Oferta</span>}
+      </Link>
+      <div className="tarjeta-cuerpo">
+        <Link to={`/producto/${encodeURIComponent(p.code)}`} className="tarjeta-nombre">{p.name}</Link>
+        <Prices max={p.price_max} offer={p.price_offer} />
+        <Stock stock={p.stock} />
+        <button className="btn btn-primario btn-chico btn-bloque" onClick={add} disabled={soldOut} aria-live="polite">
+          {soldOut ? 'Agotado' : added ? '✓ Agregado' : 'Agregar'}
+        </button>
+      </div>
+    </article>
+  );
+}

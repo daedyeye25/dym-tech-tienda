@@ -1,0 +1,261 @@
+-- =====================================================================
+-- DYM TECH — Esquema de Supabase
+-- Ejecutar completo en: Supabase > SQL Editor > New query > Run.
+-- Es idempotente: se puede volver a correr sin perder datos.
+--
+-- Importante: aquí NO existe la columna "Costo Unitario". Ese dato es
+-- confidencial y se descarta en el navegador antes de enviar nada.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- Administradores
+-- Solo los usuarios listados aquí pueden escribir. Así, aunque alguien
+-- activara por error el registro público, un usuario nuevo no tendría
+-- permisos de escritura.
+-- ---------------------------------------------------------------------
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.admins where user_id = auth.uid());
+$$;
+
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- Productos
+-- ---------------------------------------------------------------------
+create table if not exists public.products (
+  code            text primary key,                 -- "Código" (texto, conserva ceros a la izquierda)
+  name            text not null,                    -- "Nombre"
+  category        text not null default 'Sin categoría', -- "Dpto. Descrip." sin el prefijo numérico
+  stock           numeric(12, 2) not null default 0,-- "Existencia Actual" (<= 0 es agotado)
+  price_max       numeric(12, 2),                   -- "Precio Maximo"  -> Precio transferencia bancaria (USD)
+  price_offer     numeric(12, 2),                   -- "Precio Oferta"  -> Precio efectivo / USDT (USD)
+  -- Datos que agrega el admin a mano (la carga del Excel NUNCA los toca)
+  description     text not null default '',
+  brand           text not null default '',
+  specs           jsonb not null default '[]'::jsonb, -- [{ "k": "Capacidad", "v": "16 GB" }]
+  images          jsonb not null default '[]'::jsonb, -- [{ "id", "thumb", "large", "bytes" }]; la primera es la principal
+  featured        boolean not null default false,
+  visible         boolean not null default true,  -- el admin puede ocultarlo a mano
+  -- Control de cargas
+  in_last_upload  boolean not null default true,    -- false = "no presente en la última carga"
+  last_seen_at    timestamptz not null default now(),
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now(),
+  constraint products_code_not_blank check (length(btrim(code)) > 0),
+  constraint products_images_max4 check (jsonb_typeof(images) = 'array' and jsonb_array_length(images) <= 4),
+  constraint products_specs_array check (jsonb_typeof(specs) = 'array')
+);
+
+create index if not exists products_category_idx on public.products (category);
+create index if not exists products_visible_idx on public.products (visible);
+
+create or replace function public.touch_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists products_touch on public.products;
+create trigger products_touch
+before update on public.products
+for each row execute function public.touch_updated_at();
+
+-- ---------------------------------------------------------------------
+-- Historial de cargas (solo números, nunca el archivo)
+-- ---------------------------------------------------------------------
+create table if not exists public.upload_log (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  file_name   text not null,
+  total_rows  integer not null default 0,
+  created     integer not null default 0,
+  updated     integer not null default 0,
+  zeroed      integer not null default 0,
+  problems    integer not null default 0,
+  user_id     uuid default auth.uid()
+);
+
+-- ---------------------------------------------------------------------
+-- Ajustes (una sola fila)
+-- ---------------------------------------------------------------------
+-- new_products_visible: los productos nuevos del Excel nacen "visibles", pero
+-- igual no salen en la tienda hasta tener al menos una imagen (ver RLS).
+-- Ponlo en false si prefieres revisarlos uno a uno antes de publicarlos.
+create table if not exists public.settings (
+  id                   boolean primary key default true check (id),
+  new_products_visible boolean not null default true
+);
+insert into public.settings (id) values (true) on conflict do nothing;
+
+-- ---------------------------------------------------------------------
+-- Row Level Security
+-- ---------------------------------------------------------------------
+alter table public.admins      enable row level security;
+alter table public.products    enable row level security;
+alter table public.upload_log  enable row level security;
+alter table public.settings    enable row level security;
+
+-- Permisos de tabla: anon solo puede leer productos.
+revoke all on public.admins, public.products, public.upload_log, public.settings from anon, authenticated;
+grant select on public.products to anon;
+grant select, insert, update, delete on public.products to authenticated;
+grant select, insert on public.upload_log to authenticated;
+grant select, update on public.settings to authenticated;
+grant select on public.admins to authenticated;
+
+-- products: el público SOLO ve los productos visibles que tienen al menos una
+-- imagen (los que no tienen fotos solo los ve el admin). El admin ve y edita todo.
+drop policy if exists products_public_read on public.products;
+create policy products_public_read on public.products
+  for select to anon, authenticated
+  using ((visible = true and jsonb_array_length(images) > 0) or public.is_admin());
+
+drop policy if exists products_admin_insert on public.products;
+create policy products_admin_insert on public.products
+  for insert to authenticated with check (public.is_admin());
+
+drop policy if exists products_admin_update on public.products;
+create policy products_admin_update on public.products
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists products_admin_delete on public.products;
+create policy products_admin_delete on public.products
+  for delete to authenticated using (public.is_admin());
+
+-- upload_log y settings: solo admin.
+drop policy if exists upload_log_admin_all on public.upload_log;
+create policy upload_log_admin_all on public.upload_log
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists settings_admin_all on public.settings;
+create policy settings_admin_all on public.settings
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- admins: cada admin puede verse a sí mismo (para saber si es admin).
+drop policy if exists admins_self_read on public.admins;
+create policy admins_self_read on public.admins
+  for select to authenticated using (user_id = auth.uid());
+
+-- ---------------------------------------------------------------------
+-- Carga diaria del Excel (upsert por Código) en una sola transacción.
+-- p_rows: [{ code, name, category, stock, price_max, price_offer }]
+-- Solo actualiza nombre, categoría, stock y precios. Nunca toca
+-- imágenes, descripción, marca, specs, destacado ni visibilidad.
+-- Los productos que no vienen quedan con stock 0 y in_last_upload=false.
+-- ---------------------------------------------------------------------
+create or replace function public.apply_inventory(p_rows jsonb, p_file_name text, p_problems integer default 0)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_new_visible boolean;
+  v_created integer;
+  v_updated integer;
+  v_zeroed integer;
+  v_total integer;
+begin
+  if not public.is_admin() then
+    raise exception 'No autorizado' using errcode = '42501';
+  end if;
+
+  select new_products_visible into v_new_visible from public.settings where id;
+
+  create temp table _inv on commit drop as
+  select distinct on (btrim(x.code))
+         btrim(x.code) as code,
+         left(btrim(x.name), 300) as name,
+         coalesce(nullif(btrim(x.category), ''), 'Sin categoría') as category,
+         coalesce(x.stock, 0) as stock,
+         x.price_max,
+         x.price_offer
+  from jsonb_to_recordset(p_rows) as x(code text, name text, category text, stock numeric, price_max numeric, price_offer numeric)
+  where x.code is not null and btrim(x.code) <> '';
+
+  select count(*) into v_total from _inv;
+
+  update public.products p
+     set name = i.name,
+         category = i.category,
+         stock = i.stock,
+         price_max = i.price_max,
+         price_offer = i.price_offer,
+         in_last_upload = true,
+         last_seen_at = now()
+    from _inv i
+   where p.code = i.code;
+  get diagnostics v_updated = row_count;
+
+  insert into public.products (code, name, category, stock, price_max, price_offer, visible, in_last_upload, last_seen_at)
+  select i.code, i.name, i.category, i.stock, i.price_max, i.price_offer, coalesce(v_new_visible, false), true, now()
+    from _inv i
+   where not exists (select 1 from public.products p where p.code = i.code);
+  get diagnostics v_created = row_count;
+
+  update public.products p
+     set stock = 0,
+         in_last_upload = false
+   where not exists (select 1 from _inv i where i.code = p.code)
+     and (p.stock <> 0 or p.in_last_upload);
+  get diagnostics v_zeroed = row_count;
+
+  insert into public.upload_log (file_name, total_rows, created, updated, zeroed, problems)
+  values (left(coalesce(p_file_name, ''), 200), v_total, v_created, v_updated, v_zeroed, coalesce(p_problems, 0));
+
+  return jsonb_build_object('total', v_total, 'created', v_created, 'updated', v_updated, 'zeroed', v_zeroed);
+end;
+$$;
+
+revoke all on function public.apply_inventory(jsonb, text, integer) from public, anon;
+grant execute on function public.apply_inventory(jsonb, text, integer) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Storage: bucket público de imágenes (lectura pública, escritura admin)
+-- ---------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('productos', 'productos', true, 524288, array['image/webp'])
+on conflict (id) do update
+  set public = true, file_size_limit = 524288, allowed_mime_types = array['image/webp'];
+
+drop policy if exists productos_admin_insert on storage.objects;
+create policy productos_admin_insert on storage.objects
+  for insert to authenticated with check (bucket_id = 'productos' and public.is_admin());
+
+drop policy if exists productos_admin_update on storage.objects;
+create policy productos_admin_update on storage.objects
+  for update to authenticated using (bucket_id = 'productos' and public.is_admin());
+
+drop policy if exists productos_admin_delete on storage.objects;
+create policy productos_admin_delete on storage.objects
+  for delete to authenticated using (bucket_id = 'productos' and public.is_admin());
+
+-- Para listar/borrar archivos el admin necesita poder ver los objetos.
+-- La descarga pública de imágenes no pasa por esta política (bucket público).
+drop policy if exists productos_admin_select on storage.objects;
+create policy productos_admin_select on storage.objects
+  for select to authenticated using (bucket_id = 'productos' and public.is_admin());
+
+-- ---------------------------------------------------------------------
+-- Después de crear tu usuario en Authentication > Users, conviértelo en
+-- admin (cambia el correo):
+--
+--   insert into public.admins (user_id)
+--   select id from auth.users where email = 'tu-correo@ejemplo.com';
+-- ---------------------------------------------------------------------

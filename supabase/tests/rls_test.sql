@@ -1,0 +1,48 @@
+-- Pruebas de RLS. Se ejecuta tras supabase_stub.sql + schema.sql.
+\set ON_ERROR_STOP 0
+insert into auth.users values ('11111111-1111-1111-1111-111111111111', 'admin@dym.test'),
+                              ('22222222-2222-2222-2222-222222222222', 'intruso@dym.test');
+insert into public.admins (user_id) values ('11111111-1111-1111-1111-111111111111');
+
+-- 1) Admin aplica una carga
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+select public.apply_inventory('[
+  {"code":"01001","name":"Pendrive 8GB","category":"Almacenamiento","stock":5,"price_max":6,"price_offer":5},
+  {"code":"01003","name":"Pendrive 16GB","category":"Almacenamiento","stock":0,"price_max":9,"price_offer":8.4},
+  {"code":"06049","name":"Cable USB Micro","category":"Cables y Cargadores","stock":12,"price_max":3.5,"price_offer":3}
+]'::jsonb, 'carga1.xls', 0) as carga1;
+update public.products set visible = true, description = 'Descripción manual', featured = true,
+  images = '[{"id":"a","thumb":"x","large":"y","bytes":1}]' where code in ('01001','06049');
+update public.products set visible = false, images = '[{"id":"b","thumb":"x","large":"y","bytes":1}]' where code = '01003';
+-- Segunda carga: 01001 cambia precio, 06049 no viene, 02002 es nuevo
+select public.apply_inventory('[
+  {"code":"01001","name":"Pendrive 8GB Kingston","category":"Almacenamiento","stock":4,"price_max":6.5,"price_offer":5.5},
+  {"code":"01003","name":"Pendrive 16GB","category":"Almacenamiento","stock":-2,"price_max":9,"price_offer":8.4},
+  {"code":"02002","name":"Forro iPhone","category":"Forros","stock":3,"price_max":4,"price_offer":3.5}
+]'::jsonb, 'carga2.xls', 1) as carga2;
+select code, name, stock, visible, featured, description, jsonb_array_length(images) imgs, in_last_upload from public.products order by code;
+select file_name, total_rows, created, updated, zeroed, problems from public.upload_log order by id;
+
+-- 2) Anónimo: solo ve visibles, no puede escribir
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select 'anon ve (esperado 01001 y 06049)' as t, string_agg(code, ',' order by code) from public.products;
+update public.products set price_max = 0;           -- no debe afectar filas
+insert into public.products (code, name) values ('X','hack');  -- debe fallar
+select 'anon upload_log' as t, count(*) from public.upload_log; -- debe fallar
+select 'anon settings' as t, * from public.settings;            -- debe fallar
+select public.apply_inventory('[]'::jsonb, 'x', 0);             -- debe fallar
+insert into storage.objects (bucket_id, name) values ('productos', 'hack.webp'); -- debe fallar
+
+-- 3) Usuario autenticado que NO es admin
+reset role;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+set role authenticated;
+select 'intruso ve' as t, count(*) from public.products;
+update public.products set price_max = 0;           -- 0 filas
+select public.apply_inventory('[]'::jsonb, 'x', 0);  -- debe fallar
+insert into storage.objects (bucket_id, name) values ('productos', 'hack.webp'); -- debe fallar
+reset role;
+select 'precios intactos' as t, count(*) from public.products where price_max = 0;
