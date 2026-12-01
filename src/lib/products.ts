@@ -2,11 +2,10 @@
 // catálogo completo una vez (≈ 40 KB comprimido) y filtrar en el teléfono:
 // la búsqueda es instantánea y se gasta menos egress que paginando en el servidor.
 
-import { applyRatePricing, ratesOrNull } from './pricing';
 import { supabase } from './supabase';
 import { LIST_COLUMNS, type Product, type ProductListItem } from './types';
 
-const CACHE_KEY = 'dym-catalogo-v2';
+const CACHE_KEY = 'dym-catalogo-v1';
 const CACHE_MS = 5 * 60 * 1000;
 const PAGE = 1000; // límite por consulta de Supabase
 
@@ -51,7 +50,6 @@ export async function fetchCatalog(): Promise<ProductListItem[]> {
   if (cached) return cached;
   if (inflight) return inflight;
   inflight = (async () => {
-    const ratesP = ratesOrNull();
     const all: ProductListItem[] = [];
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await supabase
@@ -66,7 +64,7 @@ export async function fetchCatalog(): Promise<ProductListItem[]> {
     }
     // RLS ya oculta al público los productos sin imagen; este filtro es para
     // que el admin, con sesión abierta, vea la tienda igual que un cliente.
-    const publicOnly = applyRatePricing(all.filter((p) => p.images?.length > 0), await ratesP);
+    const publicOnly = all.filter((p) => p.images?.length > 0);
     writeCache(publicOnly);
     return publicOnly;
   })();
@@ -78,22 +76,19 @@ export async function fetchCatalog(): Promise<ProductListItem[]> {
 }
 
 export async function fetchProduct(code: string): Promise<Product | null> {
-  const [{ data, error }, rates] = await Promise.all([
-    supabase.from('products').select('*').eq('code', code).eq('visible', true).maybeSingle(),
-    ratesOrNull(),
-  ]);
+  const { data, error } = await supabase.from('products').select('*').eq('code', code).eq('visible', true).maybeSingle();
   if (error) throw error;
   const p = data as Product | null;
-  return p && p.images?.length > 0 ? applyRatePricing([p], rates)[0] : null;
+  return p && p.images?.length > 0 ? p : null;
 }
 
 /** Stock y precios actuales de los productos del carrito (siempre sin caché). */
 export async function fetchLive(codes: string[]) {
   if (!codes.length) return [];
-  const [{ data, error }, rates] = await Promise.all([
-    supabase.from('products').select('code,name,category,stock,price_max,price_offer,visible').in('code', codes),
-    ratesOrNull(),
-  ]);
+  const { data, error } = await supabase
+    .from('products')
+    .select('code,name,stock,price_max,price_offer,visible')
+    .in('code', codes);
   if (error) throw error;
-  return applyRatePricing((data ?? []) as Pick<Product, 'code' | 'name' | 'category' | 'stock' | 'price_max' | 'price_offer' | 'visible'>[], rates);
+  return (data ?? []) as Pick<Product, 'code' | 'name' | 'stock' | 'price_max' | 'price_offer' | 'visible'>[];
 }

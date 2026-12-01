@@ -53,8 +53,3 @@ export const KRECE = {
     { installments: 6, divisor: 4 },
   ],
 };
-
-// En estas categorías el precio de transferencia NO viene del Excel: es el
-// precio Krece (efectivo/USDT con las tasas USDT y BCV de Ajustes). Si faltan
-// las tasas, se usa el del Excel.
-export const RATE_PRICED_CATEGORIES = ['Teléfonos'];
