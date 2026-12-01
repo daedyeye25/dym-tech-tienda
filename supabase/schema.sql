@@ -124,16 +124,31 @@ create table if not exists public.rates (
   id          boolean primary key default true check (id),
   usdt        numeric(14, 4) check (usdt > 0),  -- "Precio USDT" (Bs por USDT)
   bcv         numeric(14, 4) check (bcv > 0),   -- "Precio BCV" (Bs por USD) para el cálculo de Krece
-  tasa_bcv    numeric(14, 4) check (tasa_bcv > 0), -- "Tasa BCV" oficial del día: precio en Bs = tasa × transferencia
+  tasa_bcv    numeric(14, 4) check (tasa_bcv > 0), -- "Tasa BCV" oficial: se actualiza sola (supabase/tasa_bcv.sql), solo lectura
+  tasa_bcv_at timestamptz,                          -- cuándo se actualizó la Tasa BCV
   updated_at  timestamptz not null default now()
 );
 alter table public.rates add column if not exists tasa_bcv numeric(14, 4) check (tasa_bcv > 0);
+alter table public.rates add column if not exists tasa_bcv_at timestamptz;
 insert into public.rates (id) values (true) on conflict do nothing;
+
+-- updated_at = última vez que el admin cambió USDT o BCV (la Tasa BCV tiene tasa_bcv_at).
+create or replace function public.rates_touch()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.usdt is distinct from old.usdt or new.bcv is distinct from old.bcv then
+    new.updated_at := now();
+  end if;
+  return new;
+end;
+$$;
 
 drop trigger if exists rates_touch on public.rates;
 create trigger rates_touch
 before update on public.rates
-for each row execute function public.touch_updated_at();
+for each row execute function public.rates_touch();
 
 -- ---------------------------------------------------------------------
 -- Row Level Security
@@ -148,7 +163,8 @@ alter table public.rates       enable row level security;
 revoke all on public.admins, public.products, public.upload_log, public.settings, public.rates from anon, authenticated;
 grant select on public.products to anon;
 grant select on public.rates to anon, authenticated;
-grant update (usdt, bcv, tasa_bcv) on public.rates to authenticated;
+revoke update on public.rates from authenticated;
+grant update (usdt, bcv) on public.rates to authenticated; -- la Tasa BCV es informativa: nadie la edita a mano
 grant select, insert, update, delete on public.products to authenticated;
 grant select, insert on public.upload_log to authenticated;
 grant select, update on public.settings to authenticated;

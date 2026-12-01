@@ -12,6 +12,7 @@ Unos 20 minutos. Todo es gratis y no pide tarjeta.
 
 1. En el menú izquierdo: **SQL Editor > New query**.
 2. Copia todo el contenido de [`supabase/schema.sql`](../supabase/schema.sql), pégalo y pulsa **Run**. Debe decir "Success".
+   Luego, en otra consulta, haz lo mismo con [`supabase/tasa_bcv.sql`](../supabase/tasa_bcv.sql): activa la actualización automática de la Tasa BCV cada 30 minutos.
 
 ## 3. Desactivar el registro público
 

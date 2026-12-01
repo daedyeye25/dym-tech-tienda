@@ -12,7 +12,7 @@ function parseRate(s: string): number {
 function RatesForm() {
   const [usdt, setUsdt] = useState('');
   const [bcv, setBcv] = useState('');
-  const [tasa, setTasa] = useState('');
+  const [tasa, setTasa] = useState<{ v: number | null; at?: string | null }>({ v: null });
   const [updated, setUpdated] = useState<string | undefined>();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -22,7 +22,7 @@ function RatesForm() {
       .then((r) => {
         setUsdt(r.usdt != null ? String(r.usdt) : '');
         setBcv(r.bcv != null ? String(r.bcv) : '');
-        setTasa(r.tasa_bcv != null ? String(r.tasa_bcv) : '');
+        setTasa({ v: r.tasa_bcv, at: r.tasa_bcv_at });
         setUpdated(r.updated_at);
       })
       .catch((e: Error) => setMsg({ ok: false, text: e.message }));
@@ -30,17 +30,17 @@ function RatesForm() {
 
   const u = parseRate(usdt);
   const b = parseRate(bcv);
-  const t = tasa.trim() ? parseRate(tasa) : null;
-  const valid = !Number.isNaN(u) && !Number.isNaN(b) && !Number.isNaN(t as number);
+  const t = tasa.v;
+  const valid = !Number.isNaN(u) && !Number.isNaN(b);
 
   async function save() {
     if (!valid) {
-      setMsg({ ok: false, text: 'Escribe las tasas como números mayores que cero (ej. 58,40). La Tasa BCV puede quedar vacía.' });
+      setMsg({ ok: false, text: 'Escribe ambas tasas como números mayores que cero (ej. 58,40).' });
       return;
     }
     setBusy(true);
     try {
-      await saveRates(u, b, t);
+      await saveRates(u, b);
       setUpdated(new Date().toISOString());
       setMsg({ ok: true, text: 'Tasas guardadas. La tienda ya usa estos valores.' });
     } catch (e) {
@@ -56,9 +56,9 @@ function RatesForm() {
       <p className="small muted">
         Precio Krece = precio divisa / USDT (redondeado hacia arriba al dólar) × Precio USDT ÷ Precio BCV, y el resultado redondeado normal al dólar.
         Con ese precio se calculan la inicial y las cuotas. Mientras falte alguna tasa, la calculadora Krece no se muestra.
-        <br />Tasa BCV: precio en bolívares = Tasa BCV × precio de transferencia. Se muestra en cada producto; vacía = no se muestra.
+        <br />Tasa BCV: es informativa y se actualiza sola cada 30 minutos con la tasa oficial. Precio en bolívares = Tasa BCV × precio de transferencia.
       </p>
-      <div className="row" style={{ flexWrap: 'wrap' }}>
+      <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <div className="campo" style={{ flex: 1, minWidth: 160 }}>
           <label htmlFor="usdt">Precio USDT (Bs)</label>
           <input id="usdt" className="input" inputMode="decimal" value={usdt} onChange={(e) => setUsdt(e.target.value)} placeholder="Ej. 58,40" />
@@ -68,8 +68,9 @@ function RatesForm() {
           <input id="bcv" className="input" inputMode="decimal" value={bcv} onChange={(e) => setBcv(e.target.value)} placeholder="Ej. 47,30" />
         </div>
         <div className="campo" style={{ flex: 1, minWidth: 160 }}>
-          <label htmlFor="tasa">Tasa BCV (Bs)</label>
-          <input id="tasa" className="input" inputMode="decimal" value={tasa} onChange={(e) => setTasa(e.target.value)} placeholder="Ej. 930,0032" />
+          <label htmlFor="tasa">Tasa BCV (Bs) · automática</label>
+          <input id="tasa" className="input" readOnly disabled value={t != null ? t.toLocaleString('es-VE', { maximumFractionDigits: 4 }) : 'Sin datos aún'} />
+          {tasa.at && <span className="small muted">Actualizada: {new Date(tasa.at).toLocaleString('es-VE')}</span>}
         </div>
       </div>
       {valid && <p className="small muted" style={{ margin: 0 }}>Ejemplo: un producto de {usd(100)} en divisa queda en {usd(financedPrice(100, u, b))} con Krece.{t ? <> Uno de {usd(100)} por transferencia son {bs(toBs(100, t)!)}.</> : null}</p>}
