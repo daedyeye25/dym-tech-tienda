@@ -32,7 +32,7 @@ export default function Home() {
           <h1 className="visually-hidden">DYM TECH, tienda de tecnología en Yaritagua</h1>
           <img src="./logo-horizontal.png" alt="DYM TECH" width="340" height="101" />
           <p className="eslogan">Somos más que tecnología</p>
-          <p>Tecnología y mucho más en Yaritagua. Arma tu pedido y envíalo por WhatsApp. Retira en tienda o recibe en toda Venezuela.</p>
+          <p>Arma tu pedido y envíalo por WhatsApp. Retira en nuestra tienda en Yaritagua o recibe en toda Venezuela.</p>
           <form className="buscador" role="search" onSubmit={search}>
             <label htmlFor="buscar-inicio" className="visually-hidden">Buscar productos</label>
             <input id="buscar-inicio" className="input" type="search" placeholder="Buscar por nombre o código…" value={q} onChange={(e) => setQ(e.target.value)} />

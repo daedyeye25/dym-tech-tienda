@@ -232,4 +232,4 @@ button.pastilla { display: inline-flex; align-items: center; gap: 8px; }
 .paso > legend h2 { margin-bottom: 4px; }
 .precio-bs .precio-valor { font-weight: 600; font-size: 0.82rem; color: var(--texto-2); }
 .caja-precios .precio-bs .precio-valor { font-size: 1rem; }
-.hero .eslogan { margin: 6px 0 10px; font-size: 1.35rem; font-weight: 800; color: var(--naranja); letter-spacing: 0.01em; }
+.hero .eslogan { margin: 6px auto 10px; font-size: 1.35rem; font-weight: 800; color: var(--naranja); letter-spacing: 0.01em; }
