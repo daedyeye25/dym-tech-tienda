@@ -10,7 +10,8 @@ const FILTERS: Record<string, { label: string; fn: (p: Product) => boolean }> = 
   todos: { label: 'Todos', fn: () => true },
   'sin-imagen': { label: 'Sin imagen', fn: (p) => p.images.length === 0 },
   agotados: { label: 'Agotados', fn: (p) => isSoldOut(p.stock) },
-  publicados: { label: 'Publicados en la tienda', fn: (p) => p.visible && p.images.length > 0 },
+  publicados: { label: 'Publicados en la tienda', fn: (p) => p.visible && p.images.length > 0 && !p.name_review },
+  'nombre-cambiado': { label: 'Pausados por cambio de nombre', fn: (p) => p.name_review },
   ocultos: { label: 'Ocultos a mano', fn: (p) => !p.visible },
   'no-presentes': { label: 'No presentes en la última carga', fn: (p) => !p.in_last_upload },
   destacados: { label: 'Destacados', fn: (p) => p.featured },
@@ -56,6 +57,7 @@ export default function ProductList() {
     total: all.length,
     sinImagen: all.filter((p) => p.images.length === 0).length,
     publicados: all.filter(FILTERS.publicados.fn).length,
+    pausados: all.filter((p) => p.name_review).length,
   }, [all]);
 
   return (
@@ -72,6 +74,12 @@ export default function ProductList() {
             <div className="barra" style={{ marginTop: 6 }}><span style={{ width: `${pct}%`, background: pct > 80 ? 'var(--error)' : undefined }} /></div>
           </div>
         </div>
+      )}
+      {!!counts?.pausados && filtro !== 'nombre-cambiado' && (
+        <p className="aviso">
+          {counts.pausados === 1 ? '1 producto está pausado' : `${counts.pausados} productos están pausados`} porque cambió de nombre en el Excel.{' '}
+          <Link to="/admin/productos?filtro=nombre-cambiado" onClick={() => setShown(PAGE)}>Revisar fotos</Link>
+        </p>
       )}
       {pct > 80 && <p className="aviso aviso-error">El espacio de imágenes está por encima del 80 %. Considera borrar imágenes de productos que ya no vendes.</p>}
 
@@ -104,7 +112,7 @@ export default function ProductList() {
                 <td className="num">{usd(p.price_offer)}</td>
                 <td className="num">{usd(p.price_max)}</td>
                 <td className="small">
-                  {!p.visible ? 'Oculto' : p.images.length === 0 ? 'Falta imagen' : 'Publicado'}
+                  {!p.visible ? 'Oculto' : p.images.length === 0 ? 'Falta imagen' : p.name_review ? 'Pausado: revisar fotos' : 'Publicado'}
                   {p.featured && ' · ★'}
                   {!p.in_last_upload && ' · no presente'}
                 </td>

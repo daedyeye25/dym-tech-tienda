@@ -23,12 +23,14 @@ export interface Product {
   images: ProductImage[];
   featured: boolean;
   visible: boolean;
+  name_review: boolean; // pausado: cambió el nombre en el Excel y hay que confirmar las fotos
+  previous_name: string | null;
   in_last_upload: boolean;
   updated_at: string;
 }
 
 /** Columnas que necesita el catálogo (sin descripción ni specs para pesar menos). */
 export const LIST_COLUMNS =
-  'code,name,category,stock,price_max,price_offer,brand,images,featured,visible,in_last_upload,updated_at' as const;
+  'code,name,category,stock,price_max,price_offer,brand,images,featured,visible,name_review,in_last_upload,updated_at' as const;
 
-export type ProductListItem = Omit<Product, 'description' | 'specs'>;
+export type ProductListItem = Omit<Product, 'description' | 'specs' | 'previous_name'>;

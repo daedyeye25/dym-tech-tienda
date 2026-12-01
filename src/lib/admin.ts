@@ -22,13 +22,14 @@ async function fetchAllPages<T>(columns: string): Promise<T[]> {
 export const fetchAllProducts = () => fetchAllPages<Product>('*');
 
 export const fetchForPreview = () =>
-  fetchAllPages<ExistingProduct>('code,name,category,stock,price_max,price_offer,in_last_upload');
+  fetchAllPages<ExistingProduct>('code,name,category,stock,price_max,price_offer,in_last_upload,images');
 
 export interface ApplyResult {
   total: number;
   created: number;
   updated: number;
   zeroed: number;
+  renamed?: number;
 }
 
 /** Aplica la carga en una sola transacción (función apply_inventory en Postgres). */
@@ -41,7 +42,7 @@ export async function applyInventory(rows: InventoryRow[], fileName: string, pro
   return data as ApplyResult;
 }
 
-export type ProductPatch = Partial<Pick<Product, 'description' | 'brand' | 'specs' | 'images' | 'featured' | 'visible'>>;
+export type ProductPatch = Partial<Pick<Product, 'description' | 'brand' | 'specs' | 'images' | 'featured' | 'visible' | 'name_review' | 'previous_name'>>;
 
 export async function updateProduct(code: string, patch: ProductPatch): Promise<Product> {
   const { data, error } = await supabase.from('products').update(patch).eq('code', code).select('*').single();

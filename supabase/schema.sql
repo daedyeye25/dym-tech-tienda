@@ -48,6 +48,10 @@ create table if not exists public.products (
   images          jsonb not null default '[]'::jsonb, -- [{ "id", "thumb", "large", "bytes" }]; la primera es la principal
   featured        boolean not null default false,
   visible         boolean not null default true,  -- el admin puede ocultarlo a mano
+  -- Cambio de nombre en el Excel: si el producto tenía fotos, queda pausado
+  -- (fuera de la tienda) hasta que el admin confirme que las fotos sirven.
+  name_review     boolean not null default false,
+  previous_name   text,
   -- Control de cargas
   in_last_upload  boolean not null default true,    -- false = "no presente en la última carga"
   last_seen_at    timestamptz not null default now(),
@@ -57,6 +61,10 @@ create table if not exists public.products (
   constraint products_images_max4 check (jsonb_typeof(images) = 'array' and jsonb_array_length(images) <= 4),
   constraint products_specs_array check (jsonb_typeof(specs) = 'array')
 );
+
+-- Para bases creadas antes de que existieran estas columnas.
+alter table public.products add column if not exists name_review boolean not null default false;
+alter table public.products add column if not exists previous_name text;
 
 create index if not exists products_category_idx on public.products (category);
 create index if not exists products_visible_idx on public.products (visible);
@@ -120,11 +128,12 @@ grant select, update on public.settings to authenticated;
 grant select on public.admins to authenticated;
 
 -- products: el público SOLO ve los productos visibles que tienen al menos una
--- imagen (los que no tienen fotos solo los ve el admin). El admin ve y edita todo.
+-- imagen y no están pausados por cambio de nombre (los demás solo los ve el
+-- admin). El admin ve y edita todo.
 drop policy if exists products_public_read on public.products;
 create policy products_public_read on public.products
   for select to anon, authenticated
-  using ((visible = true and jsonb_array_length(images) > 0) or public.is_admin());
+  using ((visible = true and jsonb_array_length(images) > 0 and not name_review) or public.is_admin());
 
 drop policy if exists products_admin_insert on public.products;
 create policy products_admin_insert on public.products
@@ -158,7 +167,17 @@ create policy admins_self_read on public.admins
 -- Solo actualiza nombre, categoría, stock y precios. Nunca toca
 -- imágenes, descripción, marca, specs, destacado ni visibilidad.
 -- Los productos que no vienen quedan con stock 0 y in_last_upload=false.
+-- Si el nombre cambia (sin contar mayúsculas ni espacios) y el producto tiene
+-- fotos, queda pausado (name_review) con el nombre anterior en previous_name.
 -- ---------------------------------------------------------------------
+-- Nombre comparable: sin mayúsculas ni espacios repetidos.
+create or replace function public.name_key(t text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$ select lower(regexp_replace(btrim(coalesce(t, '')), '\s+', ' ', 'g')) $$;
+
 create or replace function public.apply_inventory(p_rows jsonb, p_file_name text, p_problems integer default 0)
 returns jsonb
 language plpgsql
@@ -171,6 +190,7 @@ declare
   v_updated integer;
   v_zeroed integer;
   v_total integer;
+  v_renamed integer;
 begin
   if not public.is_admin() then
     raise exception 'No autorizado' using errcode = '42501';
@@ -191,8 +211,19 @@ begin
 
   select count(*) into v_total from _inv;
 
+  select count(*) into v_renamed
+    from public.products p join _inv i on i.code = p.code
+   where public.name_key(p.name) <> public.name_key(i.name)
+     and jsonb_array_length(p.images) > 0;
+
   update public.products p
-     set name = i.name,
+     set previous_name = case
+           when public.name_key(p.name) <> public.name_key(i.name) and jsonb_array_length(p.images) > 0
+             then coalesce(case when p.name_review then p.previous_name end, p.name)
+           else p.previous_name end,
+         name_review = p.name_review
+           or (public.name_key(p.name) <> public.name_key(i.name) and jsonb_array_length(p.images) > 0),
+         name = i.name,
          category = i.category,
          stock = i.stock,
          price_max = i.price_max,
@@ -219,7 +250,7 @@ begin
   insert into public.upload_log (file_name, total_rows, created, updated, zeroed, problems)
   values (left(coalesce(p_file_name, ''), 200), v_total, v_created, v_updated, v_zeroed, coalesce(p_problems, 0));
 
-  return jsonb_build_object('total', v_total, 'created', v_created, 'updated', v_updated, 'zeroed', v_zeroed);
+  return jsonb_build_object('total', v_total, 'created', v_created, 'updated', v_updated, 'zeroed', v_zeroed, 'renamed', v_renamed);
 end;
 $$;
 

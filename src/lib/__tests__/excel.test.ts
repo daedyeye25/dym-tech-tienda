@@ -80,4 +80,23 @@ describe('vista previa', () => {
     expect(p.toZero.map((r) => r.code)).toEqual(['D']);
     expect(p.soldOutInFile).toBe(1);
   });
+
+  it('detecta cambios de nombre y pausa solo los que tienen fotos', () => {
+    const rows = [
+      { code: 'A', name: 'Cable  USB', category: 'X', stock: 1, price_max: 2, price_offer: 1 },
+      { code: 'B', name: 'Forro iPhone 15', category: 'X', stock: 1, price_max: 2, price_offer: 1 },
+      { code: 'C', name: 'Mouse nuevo', category: 'X', stock: 1, price_max: 2, price_offer: 1 },
+    ];
+    const img = [{}];
+    const existing = [
+      { code: 'A', name: 'cable usb', category: 'X', stock: 1, price_max: 2, price_offer: 1, in_last_upload: true, images: img },
+      { code: 'B', name: 'Forro iPhone 14', category: 'X', stock: 1, price_max: 2, price_offer: 1, in_last_upload: true, images: img },
+      { code: 'C', name: 'Mouse', category: 'X', stock: 1, price_max: 2, price_offer: 1, in_last_upload: true, images: [] },
+    ];
+    const p = buildPreview(rows, existing);
+    expect(p.renamed).toEqual([
+      { code: 'B', oldName: 'Forro iPhone 14', newName: 'Forro iPhone 15', paused: true },
+      { code: 'C', oldName: 'Mouse', newName: 'Mouse nuevo', paused: false },
+    ]);
+  });
 });

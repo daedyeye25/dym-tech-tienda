@@ -240,7 +240,18 @@ export interface ExistingProduct {
   price_max: number | null;
   price_offer: number | null;
   in_last_upload: boolean;
+  images?: unknown[];
 }
+
+export interface Renamed {
+  code: string;
+  oldName: string;
+  newName: string;
+  paused: boolean; // tiene fotos: quedará fuera de la tienda hasta confirmarlas
+}
+
+/** Igual que name_key() en Postgres: sin mayúsculas ni espacios repetidos. */
+export const nameKey = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 
 export interface Preview {
   toCreate: InventoryRow[];
@@ -248,6 +259,7 @@ export interface Preview {
   unchanged: number; // existen y no cambió nada
   toZero: ExistingProduct[]; // no vienen en el Excel y hoy tienen stock o estaban presentes
   soldOutInFile: number; // vienen con stock <= 0
+  renamed: Renamed[]; // existen y el nombre cambió
 }
 
 export function buildPreview(rows: InventoryRow[], existing: ExistingProduct[]): Preview {
@@ -255,12 +267,16 @@ export function buildPreview(rows: InventoryRow[], existing: ExistingProduct[]):
   const inFile = new Set(rows.map((r) => r.code));
   const toCreate: InventoryRow[] = [];
   const toUpdate: InventoryRow[] = [];
+  const renamed: Renamed[] = [];
   let unchanged = 0;
   for (const r of rows) {
     const p = ex.get(r.code);
     if (!p) {
       toCreate.push(r);
       continue;
+    }
+    if (nameKey(p.name) !== nameKey(r.name)) {
+      renamed.push({ code: r.code, oldName: p.name, newName: r.name, paused: (p.images?.length ?? 0) > 0 });
     }
     const same =
       p.name === r.name &&
@@ -274,7 +290,7 @@ export function buildPreview(rows: InventoryRow[], existing: ExistingProduct[]):
   }
   const toZero = existing.filter((p) => !inFile.has(p.code) && (Number(p.stock) !== 0 || p.in_last_upload));
   const soldOutInFile = rows.filter((r) => r.stock <= 0).length;
-  return { toCreate, toUpdate, unchanged, toZero, soldOutInFile };
+  return { toCreate, toUpdate, unchanged, toZero, soldOutInFile, renamed };
 }
 
 function numEq(a: number | null, b: number | null): boolean {

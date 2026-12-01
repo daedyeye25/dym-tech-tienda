@@ -89,6 +89,12 @@ export default function Upload() {
             <div className="kpi"><b>{state.result.zeroed}</b>quedaron sin stock</div>
             <div className="kpi"><b>{state.result.total}</b>en el archivo</div>
           </div>
+          {!!state.result.renamed && (
+            <p className="aviso">
+              <b>{state.result.renamed === 1 ? '1 producto cambió' : `${state.result.renamed} productos cambiaron`} de nombre</b> y {state.result.renamed === 1 ? 'quedó pausado' : 'quedaron pausados'} en la tienda hasta que confirmes sus fotos.{' '}
+              <Link to="/admin/productos?filtro=nombre-cambiado">Revisarlos</Link>
+            </p>
+          )}
           <div className="row">
             <Link className="btn btn-primario" to="/admin/productos?filtro=sin-imagen">Ver productos sin imagen</Link>
             <button className="btn btn-secundario" onClick={() => setState({ step: 'idle' })}>Cargar otro archivo</button>
@@ -128,6 +134,23 @@ function PreviewView({ state, onConfirm, onCancel }: {
               <tbody>
                 {parsed.problems.map((p, i) => (
                   <tr key={i}><td>{p.row}</td><td>{p.code || '—'}</td><td>{p.name}</td><td>{PROBLEM_LABEL[p.kind]}</td><td>{p.detail}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+
+      {preview.renamed.length > 0 && (
+        <details open={preview.renamed.length <= 20}>
+          <summary><b>Cambian de nombre ({preview.renamed.length})</b></summary>
+          <p className="small muted">Los que ya tienen fotos quedarán pausados (fuera de la tienda) hasta que confirmes en cada producto si las fotos siguen sirviendo o subas las nuevas.</p>
+          <div className="tabla-wrap">
+            <table className="tabla">
+              <thead><tr><th>Código</th><th>Nombre anterior</th><th>Nombre nuevo</th><th>Qué pasa</th></tr></thead>
+              <tbody>
+                {preview.renamed.slice(0, 200).map((r) => (
+                  <tr key={r.code}><td>{r.code}</td><td>{r.oldName}</td><td>{r.newName}</td><td>{r.paused ? 'Se pausa hasta confirmar fotos' : 'Sin fotos: solo cambia el nombre'}</td></tr>
                 ))}
               </tbody>
             </table>

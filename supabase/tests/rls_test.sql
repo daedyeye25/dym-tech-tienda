@@ -24,11 +24,20 @@ select public.apply_inventory('[
 select code, name, stock, visible, featured, description, jsonb_array_length(images) imgs, in_last_upload from public.products order by code;
 select file_name, total_rows, created, updated, zeroed, problems from public.upload_log order by id;
 
+-- 1b) Cambio de nombre: 01001 tiene fotos y cambió ("Kingston") -> pausado con nombre anterior.
+--     Solo cambiar mayúsculas/espacios no pausa. Una tercera carga conserva el nombre original.
+select code, name, previous_name, name_review from public.products order by code;
+select public.apply_inventory('[
+  {"code":"01001","name":"PENDRIVE  8GB Kingston DataTraveler","category":"Almacenamiento","stock":4,"price_max":6.5,"price_offer":5.5},
+  {"code":"06049","name":"cable usb   micro","category":"Cables y Cargadores","stock":12,"price_max":3.5,"price_offer":3}
+]'::jsonb, 'carga3.xls', 0) as carga3;
+select 'renombres' as t, code, name, previous_name, name_review from public.products order by code;
+
 -- 2) Anónimo: solo ve visibles, no puede escribir
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 set role anon;
-select 'anon ve (esperado 01001 y 06049)' as t, string_agg(code, ',' order by code) from public.products;
+select 'anon ve (esperado solo 06049: 01001 pausado)' as t, string_agg(code, ',' order by code) from public.products;
 update public.products set price_max = 0;           -- no debe afectar filas
 insert into public.products (code, name) values ('X','hack');  -- debe fallar
 select 'anon upload_log' as t, count(*) from public.upload_log; -- debe fallar
@@ -46,3 +55,14 @@ select public.apply_inventory('[]'::jsonb, 'x', 0);  -- debe fallar
 insert into storage.objects (bucket_id, name) values ('productos', 'hack.webp'); -- debe fallar
 reset role;
 select 'precios intactos' as t, count(*) from public.products where price_max = 0;
+
+-- 4) Admin confirma las fotos: vuelve a la tienda
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+set role authenticated;
+update public.products set name_review = false, previous_name = null where code = '01001';
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select 'anon ve tras confirmar (esperado 01001,06049)' as t, string_agg(code, ',' order by code) from public.products;
+reset role;
+

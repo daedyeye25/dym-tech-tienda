@@ -100,7 +100,20 @@ export default function ProductEdit() {
     }
   }
 
-  const published = visible && p.images.length > 0;
+  async function confirmPhotos() {
+    setBusy('Publicando…');
+    try {
+      const updated = await updateProduct(p!.code, { name_review: false, previous_name: null });
+      setP(updated);
+      setMsg({ ok: true, text: p!.images.length ? 'Listo: el producto vuelve a la tienda con estas fotos.' : 'Listo.' });
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy('');
+    }
+  }
+
+  const published = visible && p.images.length > 0 && !p.name_review;
 
   return (
     <section className="stack" style={{ maxWidth: 820 }}>
@@ -111,9 +124,24 @@ export default function ProductEdit() {
         <div style={{ minWidth: 220, flex: 1 }}><Prices max={p.price_max} offer={p.price_offer} /></div>
         <Stock stock={p.stock} />
       </div>
-      <p className={`aviso ${published ? 'aviso-ok' : ''}`}>
+      {p.name_review && (
+        <div className="aviso aviso-error" role="status">
+          <div>
+            <b>Pausado en la tienda: cambió el nombre en el Excel.</b><br />
+            Antes: <i>{p.previous_name || '—'}</i><br />
+            Ahora: <i>{p.name}</i>
+          </div>
+          <p className="small" style={{ margin: '8px 0 12px' }}>Si las fotos de abajo siguen siendo del producto, confírmalo. Si no, bórralas, sube las nuevas y luego confirma.</p>
+          <div className="row">
+            <button className="btn btn-primario" onClick={confirmPhotos} disabled={!!busy || p.images.length === 0}>
+              {p.images.length ? 'Las fotos están bien: volver a publicar' : 'Sube al menos una foto para publicar'}
+            </button>
+          </div>
+        </div>
+      )}
+      {!p.name_review && <p className={`aviso ${published ? 'aviso-ok' : ''}`}>
         {published ? <>Publicado en la tienda. <Link to={`/producto/${encodeURIComponent(p.code)}`}>Ver</Link></> : !visible ? 'Oculto a mano: no aparece en la tienda.' : 'No aparece en la tienda hasta que tenga al menos una imagen.'}
-      </p>
+      </p>}
       <p className="small muted">Nombre, categoría, stock y precios vienen del Excel diario; edítalos en el sistema de inventario.</p>
 
       <h2>Imágenes ({p.images.length}/{MAX_IMAGES})</h2>
