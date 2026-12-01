@@ -2,13 +2,15 @@
 // Los valores entre [CORCHETES] están pendientes.
 export const STORE = {
   name: 'DYM TECH',
+  legalName: 'DYM TECH C.A.',
+  rif: 'J-50172971-9',
   city: 'Yaritagua',
   // Número de WhatsApp con código de país, solo dígitos (ej. 584141234567).
-  whatsapp: '584245645887',
-  address: '[DIRECCIÓN DE LA TIENDA]',
+  whatsapp: '584125032900',
+  address: 'Carrera 18 esquina Calle 17, Sector San José, Yaritagua, Edo. Yaracuy',
   // Deja vacío lo que no uses; no se mostrará.
   social: {
-    instagram: '', // ej. 'https://instagram.com/dymtech'
+    instagram: 'https://www.instagram.com/dym_tech/',
     facebook: '',
     tiktok: '',
   },
