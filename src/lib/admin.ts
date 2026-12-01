@@ -42,13 +42,22 @@ export async function applyInventory(rows: InventoryRow[], fileName: string, pro
   return data as ApplyResult;
 }
 
-export type ProductPatch = Partial<Pick<Product, 'description' | 'brand' | 'specs' | 'images' | 'featured' | 'visible' | 'name_review' | 'previous_name'>>;
+export type ProductPatch = Partial<Pick<Product, 'description' | 'brand' | 'specs' | 'images' | 'featured' | 'visible' | 'name_review' | 'previous_name' | 'krece' | 'cashea'>>;
 
 export async function updateProduct(code: string, patch: ProductPatch): Promise<Product> {
   const { data, error } = await supabase.from('products').update(patch).eq('code', code).select('*').single();
   if (error) throw error;
   clearCatalogCache();
   return data as Product;
+}
+
+/** Activa o desactiva Krece/Cashea en muchos productos a la vez (en tandas para no alargar la URL). */
+export async function setFinancingBulk(codes: string[], patch: Partial<Pick<Product, 'krece' | 'cashea'>>): Promise<void> {
+  for (let i = 0; i < codes.length; i += 150) {
+    const { error } = await supabase.from('products').update(patch).in('code', codes.slice(i, i + 150));
+    if (error) throw error;
+  }
+  clearCatalogCache();
 }
 
 export async function fetchProductAdmin(code: string): Promise<Product | null> {

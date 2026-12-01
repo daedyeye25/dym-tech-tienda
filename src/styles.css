@@ -112,6 +112,13 @@ h3 { font-size: 0.95rem; font-weight: 700; }
 .tarjeta-nombre { color: var(--blanco); text-decoration: none; font-weight: 600; font-size: 0.85rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 3.3em; }
 .tarjeta-cuerpo .btn { margin-top: auto; }
 .etiqueta { position: absolute; top: 8px; left: 8px; background: var(--negro); color: var(--blanco); font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
+.financia { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.financia-grande { gap: 8px; }
+.chip-financia { font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--azul-3); background: var(--azul-2); color: var(--blanco); letter-spacing: 0.02em; }
+.financia-grande .chip-financia { font-size: 0.85rem; padding: 4px 12px; }
+.chip-krece::before, .chip-cashea::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.chip-krece::before { background: #8b5cf6; }
+.chip-cashea::before { background: #facc15; }
 .etiqueta-oferta { background: var(--naranja); color: var(--negro); }
 
 .precios { display: grid; gap: 2px; }

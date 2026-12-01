@@ -52,6 +52,9 @@ create table if not exists public.products (
   -- (fuera de la tienda) hasta que el admin confirme que las fotos sirven.
   name_review     boolean not null default false,
   previous_name   text,
+  -- Financiamiento: el admin marca qué productos se pueden comprar con Krece o Cashea.
+  krece           boolean not null default false,
+  cashea          boolean not null default false,
   -- Control de cargas
   in_last_upload  boolean not null default true,    -- false = "no presente en la última carga"
   last_seen_at    timestamptz not null default now(),
@@ -65,6 +68,8 @@ create table if not exists public.products (
 -- Para bases creadas antes de que existieran estas columnas.
 alter table public.products add column if not exists name_review boolean not null default false;
 alter table public.products add column if not exists previous_name text;
+alter table public.products add column if not exists krece boolean not null default false;
+alter table public.products add column if not exists cashea boolean not null default false;
 
 create index if not exists products_category_idx on public.products (category);
 create index if not exists products_visible_idx on public.products (visible);
@@ -165,7 +170,7 @@ create policy admins_self_read on public.admins
 -- Carga diaria del Excel (upsert por Código) en una sola transacción.
 -- p_rows: [{ code, name, category, stock, price_max, price_offer }]
 -- Solo actualiza nombre, categoría, stock y precios. Nunca toca
--- imágenes, descripción, marca, specs, destacado ni visibilidad.
+-- imágenes, descripción, marca, specs, destacado, visibilidad, Krece ni Cashea.
 -- Los productos que no vienen quedan con stock 0 y in_last_upload=false.
 -- Si el nombre cambia (sin contar mayúsculas ni espacios) y el producto tiene
 -- fotos, queda pausado (name_review) con el nombre anterior en previous_name.

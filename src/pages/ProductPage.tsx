@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import Financing from '../components/Financing';
 import Prices from '../components/Prices';
 import Stock from '../components/Stock';
 import { Placeholder } from '../components/ProductCard';
@@ -82,6 +83,7 @@ export default function ProductPage() {
             <Prices max={p.price_max} offer={p.price_offer} />
           </div>
           <Stock stock={p.stock} />
+          <Financing p={p} large />
           {!soldOut && (
             <div className="row">
               <div className="cantidad">

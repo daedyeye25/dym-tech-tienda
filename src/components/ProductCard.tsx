@@ -4,6 +4,7 @@ import { cart } from '../lib/cart';
 import { isSoldOut } from '../lib/format';
 import { thumbUrl } from '../lib/images';
 import type { ProductListItem } from '../lib/types';
+import Financing from './Financing';
 import Prices from './Prices';
 import Stock from './Stock';
 
@@ -37,6 +38,7 @@ export default function ProductCard({ p }: { p: ProductListItem }) {
         <Link to={`/producto/${encodeURIComponent(p.code)}`} className="tarjeta-nombre">{p.name}</Link>
         <Prices max={p.price_max} offer={p.price_offer} />
         <Stock stock={p.stock} />
+        <Financing p={p} />
         <button className="btn btn-primario btn-chico btn-bloque" onClick={add} disabled={soldOut} aria-live="polite">
           {soldOut ? 'Agotado' : added ? '✓ Agregado' : 'Agregar'}
         </button>

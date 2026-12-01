@@ -14,6 +14,8 @@ export default function ProductEdit() {
   const [specs, setSpecs] = useState<Spec[]>([]);
   const [featured, setFeatured] = useState(false);
   const [visible, setVisible] = useState(true);
+  const [krece, setKrece] = useState(false);
+  const [cashea, setCashea] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState('');
 
@@ -27,6 +29,8 @@ export default function ProductEdit() {
           setSpecs(d.specs);
           setFeatured(d.featured);
           setVisible(d.visible);
+          setKrece(d.krece);
+          setCashea(d.cashea);
         }
       })
       .catch((e: Error) => setMsg({ ok: false, text: e.message }));
@@ -89,7 +93,7 @@ export default function ProductEdit() {
     setBusy('Guardando…');
     try {
       const cleanSpecs = specs.map((s) => ({ k: s.k.trim(), v: s.v.trim() })).filter((s) => s.k && s.v);
-      const updated = await updateProduct(p!.code, { description: description.trim(), brand: brand.trim(), specs: cleanSpecs, featured, visible });
+      const updated = await updateProduct(p!.code, { description: description.trim(), brand: brand.trim(), specs: cleanSpecs, featured, visible, krece, cashea });
       setP(updated);
       setSpecs(updated.specs);
       setMsg({ ok: true, text: 'Cambios guardados.' });
@@ -188,6 +192,8 @@ export default function ProductEdit() {
       </div>
       <label className="toggle"><input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} /> Visible en la tienda (si tiene imagen)</label>
       <label className="toggle"><input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} /> Destacado en el inicio</label>
+      <label className="toggle"><input type="checkbox" checked={krece} onChange={(e) => setKrece(e.target.checked)} /> Acepta Krece (muestra la etiqueta en la tienda)</label>
+      <label className="toggle"><input type="checkbox" checked={cashea} onChange={(e) => setCashea(e.target.checked)} /> Acepta Cashea (muestra la etiqueta en la tienda)</label>
 
       {msg && <p className={`aviso ${msg.ok ? 'aviso-ok' : 'aviso-error'}`} role="status">{msg.text}</p>}
       {busy && <p className="muted" role="status">{busy}</p>}
