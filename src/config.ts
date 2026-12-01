@@ -8,8 +8,8 @@ export const STORE = {
   // Número de WhatsApp con código de país, solo dígitos (ej. 584141234567).
   whatsapp: '584125032900',
   address: 'Carrera 18 esquina Calle 17, Sector San José, Yaritagua, Edo. Yaracuy',
-  // Enlace a Google Maps. Si tienes el enlace exacto del pin (Compartir en Maps), pégalo aquí.
-  mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Carrera 18 con Calle 17, Yaritagua, Yaracuy, Venezuela')}`,
+  // Enlace al pin de la tienda en Google Maps.
+  mapsUrl: 'https://maps.app.goo.gl/ktgFqFeNFehFWApn7',
   // Deja vacío lo que no uses; no se mostrará.
   social: {
     instagram: 'https://www.instagram.com/dym_tech/',
