@@ -48,7 +48,7 @@ export default function CartPage() {
                   <div className="stack" style={{ minWidth: 0 }}>
                     <Link to={`/producto/${encodeURIComponent(i.code)}`} className="tarjeta-nombre" style={{ minHeight: 0 }}>{i.name}</Link>
                     <div className="small muted">
-                      Cód. {i.code} · {usd(i.price_offer)} efectivo/USDT · {usd(i.price_max)} transferencia
+                      Cód. {i.code} · {usd(i.price_max)} transferencia · {usd(i.price_offer)} efectivo/USDT
                     </div>
                     <div className="row">
                       <div className="cantidad">
@@ -82,8 +82,8 @@ export default function CartPage() {
 
         {items.length > 0 && (
           <aside className="resumen stack" aria-label="Resumen">
-            <div className="precio"><span className="precio-label">{PRICE_LABEL.offer}</span><b className="precio-valor" style={{ color: 'var(--naranja-2)' }}>{usd(totals.offer)}</b></div>
             <div className="precio"><span className="precio-label">{PRICE_LABEL.max}</span><b className="precio-valor">{usd(totals.max)}</b></div>
+            <div className="precio"><span className="precio-label">{PRICE_LABEL.offer}</span><b className="precio-valor" style={{ color: 'var(--naranja-2)' }}>{usd(totals.offer)}</b></div>
             <p className="small muted" style={{ margin: 0 }}>El total final depende de la forma de pago. El envío se cotiza por WhatsApp.</p>
             <Link to="/pedido" className="btn btn-primario btn-bloque">Finalizar pedido</Link>
           </aside>

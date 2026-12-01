@@ -94,7 +94,7 @@ export function buildMessage(order: Order, nameMax: number | null = 120): string
   return out.join('\n');
 }
 
-/** Largo máximo seguro del enlace wa.me (algunos navegadores y teléfonos fallan con más). */
+/** Largo máximo seguro del enlace (algunos navegadores y teléfonos fallan con más). */
 export const MAX_URL = 4000;
 
 export interface WhatsAppLink {
@@ -108,10 +108,12 @@ export interface WhatsAppLink {
 
 /** Devuelve el enlace. Si es muy largo, acorta los nombres y, si hace falta, deja solo el código. */
 export function buildWhatsAppLink(phone: string, order: Order): WhatsAppLink {
-  const base = `https://wa.me/${phone.replace(/\D/g, '')}`;
+  // Se usa api.whatsapp.com y no wa.me: la redirección de wa.me convierte
+  // los emojis (🛒 👤 📞…) en "�". Comprobado el 2026-12-01.
+  const base = `https://api.whatsapp.com/send?phone=${phone.replace(/\D/g, '')}`;
   for (const nameMax of [120, 40, 20, null] as const) {
     const message = buildMessage(order, nameMax);
-    const url = `${base}?text=${encodeURIComponent(message)}`;
+    const url = `${base}&text=${encodeURIComponent(message)}`;
     if (url.length <= MAX_URL) return { url, message, shortened: nameMax !== 120, tooLong: false };
   }
   return { url: base, message: buildMessage(order), shortened: false, tooLong: true };

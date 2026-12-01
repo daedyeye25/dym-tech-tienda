@@ -36,13 +36,14 @@ describe('mensaje de WhatsApp', () => {
     const link = buildWhatsAppLink('584140000000', { ...order, lines });
     expect(link.shortened).toBe(true);
     expect(link.url.length).toBeLessThanOrEqual(4000);
-    expect(decodeURIComponent(link.url.split('?text=')[1])).toContain('Total productos: $60.00');
+    expect(link.url.startsWith('https://api.whatsapp.com/send?phone=584140000000&text=')).toBe(true);
+    expect(decodeURIComponent(link.url.split('&text=')[1])).toContain('Total productos: $60.00');
   });
   it('si ni acortado cabe, pide copiar el mensaje', () => {
     const lines = Array.from({ length: 300 }, (_, i) => ({ code: String(i).padStart(5, '0'), name: 'x', qty: 1, unit: 1 }));
     const link = buildWhatsAppLink('584140000000', { ...order, lines });
     expect(link.tooLong).toBe(true);
-    expect(link.url).toBe('https://wa.me/584140000000');
+    expect(link.url).toBe('https://api.whatsapp.com/send?phone=584140000000');
     expect(link.message).toContain('Total productos: $300.00');
   });
 });

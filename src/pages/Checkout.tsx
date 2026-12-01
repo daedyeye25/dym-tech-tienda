@@ -25,7 +25,7 @@ interface FormData {
   payment: PaymentId;
 }
 
-const EMPTY: FormData = { name: '', phone: '', idNumber: '', delivery: 'pickup', state: '', city: '', address: '', reference: '', payment: 'efectivo' };
+const EMPTY: FormData = { name: '', phone: '', idNumber: '', delivery: 'pickup', state: '', city: '', address: '', reference: '', payment: 'transferencia' };
 
 function loadForm(): FormData {
   try {
@@ -60,6 +60,9 @@ export default function Checkout() {
     [items, priceKind],
   );
   const total = orderTotal(lines);
+  // Total del carrito con cada tipo de precio, para mostrarlo junto a cada forma de pago.
+  const totalFor = (kind: 'max' | 'offer') =>
+    orderTotal(items.map((i) => ({ code: i.code, name: i.name, qty: i.qty, unit: Number(kind === 'offer' ? i.price_offer ?? i.price_max : i.price_max ?? i.price_offer) || 0 })));
 
   function validate(): boolean {
     const e: typeof errors = {};
@@ -212,7 +215,8 @@ export default function Checkout() {
               {PAYMENT_METHODS.map((m) => (
                 <label className="opcion" key={m.id}>
                   <input type="radio" name="payment" checked={f.payment === m.id} onChange={() => set('payment', m.id)} />
-                  <span><b>{m.label}</b><br /><span className="small muted">{m.price === 'offer' ? 'Precio efectivo / USDT' : 'Precio transferencia bancaria'}</span></span>
+                  <span style={{ flex: 1 }}><b>{m.label}</b><br /><span className="small muted">{m.price === 'offer' ? 'Precio efectivo / USDT' : 'Precio transferencia bancaria'}</span></span>
+                  <b className="precio-valor" style={{ color: m.price === 'offer' ? 'var(--naranja-2)' : undefined }}>{usd(totalFor(m.price))}</b>
                 </label>
               ))}
             </div>
