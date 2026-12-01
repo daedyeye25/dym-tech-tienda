@@ -41,10 +41,15 @@ export const COURIERS = [
 export type CourierId = (typeof COURIERS)[number]['id'];
 
 // Krece: el cliente escoge la inicial (sobre el precio de transferencia) y el
-// resto se divide en cuotas iguales. Cambia estos números si Krece cambia sus condiciones.
+// número de cuotas. Cuota = (precio − inicial) ÷ divisor. El divisor es menor
+// que el número de cuotas porque incluye el costo del financiamiento.
+// Cambia estos números si Krece cambia sus condiciones.
 export const KRECE = {
   minPct: 30,
   maxPct: 50,
   stepPct: 5,
-  installments: [4, 6] as number[], // opciones de número de cuotas que puede escoger el cliente
+  plans: [
+    { installments: 3, divisor: 2.5 },
+    { installments: 6, divisor: 4 },
+  ],
 };

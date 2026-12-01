@@ -5,6 +5,7 @@ export interface KrecePlan {
   initial: number; // inicial redondeada hacia arriba al dólar
   installments: number;
   installment: number; // cuota redondeada hacia arriba al centavo
+  total: number; // inicial + todas las cuotas
 }
 
 /** Porcentajes de inicial disponibles: 30, 35, 40, 45, 50. */
@@ -14,12 +15,19 @@ export function initialOptions(): number[] {
   return out;
 }
 
-/** Inicial = % del precio de transferencia, hacia arriba. Cuota = (precio − inicial) ÷ número de cuotas. */
+const ceilCents = (n: number) => Math.ceil(Math.round(n * 1e6) / 1e4) / 100;
+
+/**
+ * Inicial = % del precio de transferencia, redondeada hacia arriba al dólar.
+ * Cuota = (precio − inicial) ÷ divisor del plan (6 cuotas ÷ 4, 3 cuotas ÷ 2,5).
+ */
 export function krecePlan(priceTransfer: number, pct: number, installments: number): KrecePlan {
+  const plan = KRECE.plans.find((p) => p.installments === installments) ?? KRECE.plans[0];
   const price = Number(priceTransfer);
-  // Se redondea a centavos antes de ceil para evitar errores de coma flotante (p. ej. 40 % de 250 = 100.00000000000001).
+  // Se redondea a centavos antes de ceil para evitar errores de coma flotante (40 % de 250 = 100.00000000000001).
   const initial = Math.min(price, Math.ceil(Math.round(price * pct) / 100));
   const rest = Math.max(0, price - initial);
-  const installment = Math.ceil(Math.round((rest / installments) * 1e6) / 1e4) / 100;
-  return { pct, initial, installments, installment };
+  const installment = ceilCents(rest / plan.divisor);
+  const total = Math.round((initial + installment * plan.installments) * 100) / 100;
+  return { pct, initial, installments: plan.installments, installment, total };
 }

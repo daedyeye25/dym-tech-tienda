@@ -7,7 +7,7 @@ import { initialOptions, krecePlan } from '../lib/krece';
 export default function KreceCalculator({ code, name, priceTransfer }: { code: string; name: string; priceTransfer: number }) {
   const pcts = initialOptions();
   const [pct, setPct] = useState(pcts[0]);
-  const [n, setN] = useState(KRECE.installments[KRECE.installments.length - 1]);
+  const [n, setN] = useState(KRECE.plans[KRECE.plans.length - 1].installments);
   const plan = krecePlan(priceTransfer, pct, n);
 
   const text = [
@@ -16,6 +16,7 @@ export default function KreceCalculator({ code, name, priceTransfer }: { code: s
     `💵 Precio: ${usd(priceTransfer)}`,
     `✅ Inicial ${pct}%: ${usd(plan.initial)}`,
     `🗓️ ${n} cuotas de ${usd(plan.installment)}`,
+    `🧾 Total con Krece: ${usd(plan.total)}`,
   ].join('\n');
   const link = `https://api.whatsapp.com/send?phone=${STORE.whatsapp}&text=${encodeURIComponent(text)}`;
 
@@ -31,10 +32,10 @@ export default function KreceCalculator({ code, name, priceTransfer }: { code: s
           </label>
         ))}
       </fieldset>
-      {KRECE.installments.length > 1 && (
+      {KRECE.plans.length > 1 && (
         <fieldset className="krece-opciones">
           <legend className="small muted">Cuotas</legend>
-          {KRECE.installments.map((v) => (
+          {KRECE.plans.map(({ installments: v }) => (
             <label key={v} className={`pastilla${v === n ? ' activa' : ''}`}>
               <input type="radio" name="krece-n" value={v} checked={v === n} onChange={() => setN(v)} />
               {v} cuotas
@@ -45,6 +46,7 @@ export default function KreceCalculator({ code, name, priceTransfer }: { code: s
       <div className="krece-resultado" aria-live="polite">
         <div><span className="small muted">Inicial ({pct} %)</span><b>{usd(plan.initial)}</b></div>
         <div><span className="small muted">{n} cuotas de</span><b>{usd(plan.installment)}</b></div>
+        <div className="krece-total"><span className="small muted">Total a pagar con Krece</span><b>{usd(plan.total)}</b></div>
       </div>
       <p className="small muted" style={{ margin: 0 }}>Calculado sobre el precio de transferencia bancaria ({usd(priceTransfer)}). La aprobación y el plan final los confirma Krece en la tienda.</p>
       <a className="btn btn-secundario btn-bloque" href={link} target="_blank" rel="noopener noreferrer">Pedir con Krece por WhatsApp</a>
