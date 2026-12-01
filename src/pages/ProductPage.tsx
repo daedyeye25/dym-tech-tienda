@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Financing from '../components/Financing';
+import KreceCalculator from '../components/KreceCalculator';
 import Prices from '../components/Prices';
 import Stock from '../components/Stock';
 import { Placeholder } from '../components/ProductCard';
@@ -99,6 +100,7 @@ export default function ProductPage() {
               </button>
             </div>
           )}
+          {p.krece && !soldOut && Number(p.price_max) > 0 && <KreceCalculator code={p.code} name={p.name} priceTransfer={Number(p.price_max)} />}
           {msg && <p className="aviso aviso-ok" role="status">{msg} <Link to="/carrito">Ver carrito</Link></p>}
           {p.description && (
             <section>
