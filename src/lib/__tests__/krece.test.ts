@@ -27,7 +27,7 @@ describe('Krece', () => {
     expect(krecePlan(250, 40, 3)).toEqual({ pct: 40, initial: 100, installments: 3, installment: 60, total: 280 });
     expect(krecePlan(185, 35, 3)).toEqual({ pct: 35, initial: 65, installments: 3, installment: 48, total: 209 });
   });
-  it('precio Krece = efectivo (hacia arriba) × USDT ÷ BCV, redondeo normal al dólar', () => {
+  it('precio Krece = divisa (hacia arriba) × USDT ÷ BCV, redondeo normal al dólar', () => {
     expect(financedPrice(100, 60, 50)).toBe(120);
     expect(financedPrice(165.5, 58.4, 47.3)).toBe(205); // 166 × 58,4 ÷ 47,3 = 204.96… -> 205
     expect(financedPrice(100, 60.5, 50)).toBe(121); // 121.00

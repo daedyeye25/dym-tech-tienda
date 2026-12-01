@@ -143,7 +143,7 @@ export default function ProductList() {
       <div className="tabla-wrap">
         <table className="tabla">
           <thead>
-            <tr><th></th><th>Código</th><th>Nombre</th><th>Categoría</th><th className="num">Stock</th><th className="num">Efectivo</th><th className="num">Transf.</th><th>Estado</th></tr>
+            <tr><th></th><th>Código</th><th>Nombre</th><th>Categoría</th><th className="num">Stock</th><th className="num">Divisa</th><th className="num">Transf.</th><th>Estado</th></tr>
           </thead>
           <tbody>
             {list.slice(0, shown).map((p) => (

@@ -12,7 +12,7 @@ const SORTS: Record<string, { label: string; fn: (a: ProductListItem, b: Product
   'precio-asc': { label: 'Precio: menor a mayor', fn: (a, b) => Number(a.price_offer ?? 1e9) - Number(b.price_offer ?? 1e9) },
   'precio-desc': { label: 'Precio: mayor a menor', fn: (a, b) => Number(b.price_offer ?? -1) - Number(a.price_offer ?? -1) },
   ahorro: {
-    label: 'Mayor ahorro en efectivo',
+    label: 'Mayor ahorro en divisa',
     fn: (a, b) => Number(b.price_max) - Number(b.price_offer) - (Number(a.price_max) - Number(a.price_offer)),
   },
 };

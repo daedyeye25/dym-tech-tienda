@@ -16,7 +16,7 @@ export function initialOptions(): number[] {
 }
 
 /**
- * Precio base de Krece/Cashea: primero el precio efectivo/USDT se redondea hacia arriba al dólar,
+ * Precio base de Krece/Cashea: primero el precio divisa/USDT se redondea hacia arriba al dólar,
  * luego × Precio USDT ÷ Precio BCV, y el resultado se redondea normal al dólar (133,12 -> 133; 133,50 -> 134).
  * null si faltan las tasas o el precio.
  */

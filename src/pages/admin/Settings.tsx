@@ -51,7 +51,7 @@ function RatesForm() {
     <div className="stack">
       <h2>Tasas para Krece y Cashea</h2>
       <p className="small muted">
-        Precio Krece = precio efectivo / USDT (redondeado hacia arriba al dólar) × Precio USDT ÷ Precio BCV, y el resultado redondeado normal al dólar.
+        Precio Krece = precio divisa / USDT (redondeado hacia arriba al dólar) × Precio USDT ÷ Precio BCV, y el resultado redondeado normal al dólar.
         Con ese precio se calculan la inicial y las cuotas. Mientras falte alguna tasa, la calculadora Krece no se muestra.
       </p>
       <div className="row" style={{ flexWrap: 'wrap' }}>
@@ -64,7 +64,7 @@ function RatesForm() {
           <input id="bcv" className="input" inputMode="decimal" value={bcv} onChange={(e) => setBcv(e.target.value)} placeholder="Ej. 47,30" />
         </div>
       </div>
-      {valid && <p className="small muted" style={{ margin: 0 }}>Ejemplo: un producto de {usd(100)} en efectivo queda en {usd(financedPrice(100, u, b))} con Krece.</p>}
+      {valid && <p className="small muted" style={{ margin: 0 }}>Ejemplo: un producto de {usd(100)} en divisa queda en {usd(financedPrice(100, u, b))} con Krece.</p>}
       {updated && <p className="small muted" style={{ margin: 0 }}>Última actualización: {new Date(updated).toLocaleString('es-VE')}</p>}
       <div className="row"><button className="btn btn-primario" onClick={save} disabled={busy}>{busy ? 'Guardando…' : 'Guardar tasas'}</button></div>
       {msg && <p className={`aviso ${msg.ok ? 'aviso-ok' : 'aviso-error'}`} role="status">{msg.text}</p>}

@@ -19,15 +19,15 @@ export const STORE = {
 /** Precio que corresponde a cada forma de pago. */
 export const PAYMENT_METHODS = [
   { id: 'transferencia', label: 'Transferencia bancaria', price: 'max' },
-  { id: 'efectivo_usdt', label: 'Efectivo o USDT', price: 'offer' },
+  { id: 'efectivo_usdt', label: 'Divisa o USDT', price: 'offer' },
 ] as const;
 
 export type PaymentId = (typeof PAYMENT_METHODS)[number]['id'];
 
-// En toda la tienda se muestra primero el de transferencia y luego el de efectivo / USDT.
+// En toda la tienda se muestra primero el de transferencia y luego el de divisa / USDT.
 export const PRICE_LABEL = {
   max: 'Precio transferencia bancaria',
-  offer: 'Precio efectivo / USDT',
+  offer: 'Precio divisa / USDT',
 } as const;
 
 export const PAGE_SIZE = 24;

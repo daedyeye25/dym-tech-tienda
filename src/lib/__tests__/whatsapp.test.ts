@@ -19,7 +19,7 @@ describe('mensaje de WhatsApp', () => {
     expect(m).toContain('👤 Cliente: Ana Pérez');
     expect(m).toContain('🚚 Entrega: Envío por ZOOM');
     expect(m).toContain('🏢 Agencia: ZOOM San Felipe Centro');
-    expect(m).toContain('💳 Pago: Efectivo o USDT');
+    expect(m).toContain('💳 Pago: Divisa o USDT');
     expect(m).toContain('⚠️ Envío por cotizar');
   });
   it('retiro en tienda', () => {

@@ -48,7 +48,7 @@ export default function CartPage() {
                   <div className="stack" style={{ minWidth: 0 }}>
                     <Link to={`/producto/${encodeURIComponent(i.code)}`} className="tarjeta-nombre" style={{ minHeight: 0 }}>{i.name}</Link>
                     <div className="small muted">
-                      Cód. {i.code} · {usd(i.price_max)} transferencia · {usd(i.price_offer)} efectivo/USDT
+                      Cód. {i.code} · {usd(i.price_max)} transferencia · {usd(i.price_offer)} divisa/USDT
                     </div>
                     <div className="row">
                       <div className="cantidad">

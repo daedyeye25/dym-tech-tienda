@@ -1,7 +1,7 @@
 import { PRICE_LABEL } from '../config';
 import { usd } from '../lib/format';
 
-/** Siempre muestra ambos precios en USD: primero transferencia, luego efectivo / USDT. */
+/** Siempre muestra ambos precios en USD: primero transferencia, luego divisa / USDT. */
 export default function Prices({ max, offer }: { max: number | null; offer: number | null }) {
   if (max === null && offer === null) return <p className="muted small">Precio a consultar</p>;
   return (

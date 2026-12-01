@@ -68,7 +68,7 @@ export default function Home() {
         {offers.length > 0 && (
           <section className="seccion" aria-labelledby="t-of">
             <div className="seccion-titulo">
-              <h2 id="t-of">Ofertas en efectivo / USDT</h2>
+              <h2 id="t-of">Ofertas en divisa / USDT</h2>
               <Link to="/catalogo?orden=ahorro">Ver más</Link>
             </div>
             <div className="grilla">{offers.map((p) => <ProductCard key={p.code} p={p} />)}</div>
