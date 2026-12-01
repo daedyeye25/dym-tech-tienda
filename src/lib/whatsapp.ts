@@ -2,7 +2,7 @@
 // pasa por clean(): sin caracteres de control, sin formato de WhatsApp
 // (* _ ~ `) para que no pueda alterar el mensaje, y con largo máximo.
 
-import { PAYMENT_METHODS, type PaymentId } from '../config';
+import { PAYMENT_METHODS, STORE, type CourierId, type PaymentId } from '../config';
 import { usd } from './format';
 
 export interface OrderLine {
@@ -15,12 +15,12 @@ export interface OrderLine {
 export interface Customer {
   name: string;
   phone: string;
-  idNumber?: string; // cédula (opcional)
+  idNumber?: string; // cédula (obligatoria para envíos)
 }
 
 export type Delivery =
   | { type: 'pickup' }
-  | { type: 'shipping'; state: string; city: string; address: string; reference: string };
+  | { type: 'shipping'; courier: CourierId; state: string; agency: string };
 
 export interface Order {
   customer: Customer;
@@ -64,7 +64,7 @@ function lineText(l: OrderLine, nameMax: number | null): string {
 export function paymentLabel(id: PaymentId): string {
   const pay = PAYMENT_METHODS.find((p) => p.id === id);
   if (!pay) return '';
-  return pay.price === 'offer' ? `${pay.label} (precio efectivo / USDT)` : `${pay.label} (precio transferencia)`;
+  return pay.label;
 }
 
 export function buildMessage(order: Order, nameMax: number | null = 120): string {
@@ -75,19 +75,19 @@ export function buildMessage(order: Order, nameMax: number | null = 120): string
     `📞 Teléfono: ${cleanPhone(c.phone)}`,
   ];
   const idn = clean(c.idNumber, 20);
-  if (idn) out.push(`🪪 Cédula: ${idn}`);
+  if (idn) out.push(`🆔 Cédula: ${idn}`);
   out.push('*Productos:*');
   for (const l of order.lines) out.push(lineText(l, nameMax));
   out.push(`💳 Pago: ${paymentLabel(order.payment)}`);
   out.push(`💰 *Total productos: ${usd(orderTotal(order.lines))}*`);
   const d = order.delivery;
   if (d.type === 'pickup') {
-    out.push('🚚 Entrega: Retiro en tienda (Yaritagua)');
+    out.push('🏬 Entrega: Retiro en tienda (Yaritagua)');
+    if (!STORE.address.startsWith('[')) out.push(`📍 ${STORE.address}`);
   } else {
-    out.push('🚚 Entrega: Envío');
-    out.push(`📍 Estado: ${clean(d.state, 40)} — Ciudad: ${clean(d.city, 60)}`);
-    out.push(`Dirección: ${clean(d.address, 200)}`);
-    out.push(`Referencia: ${clean(d.reference, 120)}`);
+    out.push(`🚚 Entrega: Envío por ${clean(d.courier, 10)}`);
+    out.push(`📍 Estado: ${clean(d.state, 40)}`);
+    out.push(`🏢 Agencia: ${clean(d.agency, 150)}`);
     out.push('⚠️ Envío por cotizar');
   }
   out.push(d.type === 'pickup' ? '¡Gracias! Quedo atento a la confirmación.' : '¡Gracias! Quedo atento a la cotización.');

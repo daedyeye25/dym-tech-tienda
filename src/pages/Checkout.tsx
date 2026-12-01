@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { PAYMENT_METHODS, STORE, type PaymentId } from '../config';
+import { COURIERS, PAYMENT_METHODS, STORE, type CourierId, type PaymentId } from '../config';
 import { cart, useCart } from '../lib/cart';
 import { usd } from '../lib/format';
 import { buildWhatsAppLink, isValidPhone, orderTotal, type Delivery, type OrderLine, type WhatsAppLink } from '../lib/whatsapp';
@@ -18,18 +18,20 @@ interface FormData {
   phone: string;
   idNumber: string;
   delivery: 'pickup' | 'shipping';
+  courier: CourierId | '';
   state: string;
-  city: string;
-  address: string;
-  reference: string;
+  agency: string;
   payment: PaymentId;
 }
 
-const EMPTY: FormData = { name: '', phone: '', idNumber: '', delivery: 'pickup', state: '', city: '', address: '', reference: '', payment: 'transferencia' };
+const EMPTY: FormData = { name: '', phone: '', idNumber: '', delivery: 'pickup', courier: '', state: '', agency: '', payment: 'transferencia' };
 
 function loadForm(): FormData {
   try {
-    return { ...EMPTY, ...(JSON.parse(localStorage.getItem(FORM_KEY) || '{}') as Partial<FormData>) };
+    const saved = JSON.parse(localStorage.getItem(FORM_KEY) || '{}') as Partial<FormData>;
+    const merged = { ...EMPTY, ...saved };
+    if (!COURIERS.some((c) => c.id === merged.courier)) merged.courier = '';
+    return merged;
   } catch {
     return EMPTY;
   }
@@ -46,7 +48,10 @@ export default function Checkout() {
     cart.revalidate().catch(() => undefined);
   }, []);
 
-  const set = <K extends keyof FormData>(k: K, v: FormData[K]) => setF((s) => ({ ...s, [k]: v }));
+  const set = <K extends keyof FormData>(k: K, v: FormData[K]) => {
+    setF((s) => ({ ...s, [k]: v }));
+    setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e)); // el aviso se quita al corregir
+  };
   const priceKind = PAYMENT_METHODS.find((p) => p.id === f.payment)?.price ?? 'offer';
 
   const lines: OrderLine[] = useMemo(
@@ -69,10 +74,10 @@ export default function Checkout() {
     if (f.name.trim().length < 3) e.name = 'Escribe tu nombre completo';
     if (!isValidPhone(f.phone)) e.phone = 'Escribe un teléfono válido, ej. 0414-1234567';
     if (f.delivery === 'shipping') {
+      if (!/\d{6,}/.test(f.idNumber)) e.idNumber = 'La cédula es obligatoria para enviar por encomienda';
+      if (!f.courier) e.courier = 'Elige MRW o ZOOM';
       if (!f.state) e.state = 'Elige el estado';
-      if (f.city.trim().length < 2) e.city = 'Escribe la ciudad o municipio';
-      if (f.address.trim().length < 8) e.address = 'Escribe la dirección completa';
-      if (f.reference.trim().length < 3) e.reference = 'Escribe un punto de referencia';
+      if (f.agency.trim().length < 3) e.agency = 'Escribe el nombre o la dirección de la agencia';
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -84,14 +89,15 @@ export default function Checkout() {
       document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
       return;
     }
-    const { idNumber, name, phone, delivery: _d, state: _s, city: _c, address: _a, reference: _r, payment: _p } = f;
+    const { idNumber, name, phone } = f;
     try {
-      localStorage.setItem(FORM_KEY, JSON.stringify({ name, phone, idNumber, delivery: f.delivery, state: f.state, city: f.city, address: f.address, reference: f.reference }));
+      // Se recuerdan los datos del cliente para su próximo pedido (solo en su teléfono).
+      localStorage.setItem(FORM_KEY, JSON.stringify({ name, phone, idNumber, delivery: f.delivery, courier: f.courier, state: f.state, agency: f.agency }));
     } catch {
       /* sin almacenamiento */
     }
     const delivery: Delivery =
-      f.delivery === 'pickup' ? { type: 'pickup' } : { type: 'shipping', state: f.state, city: f.city, address: f.address, reference: f.reference };
+      f.delivery === 'pickup' ? { type: 'pickup' } : { type: 'shipping', courier: f.courier as CourierId, state: f.state, agency: f.agency };
     const link = buildWhatsAppLink(STORE.whatsapp, { customer: { name, phone, idNumber }, lines, payment: f.payment, delivery });
     setSent(link);
     if (!link.tooLong) window.open(link.url, '_blank', 'noopener');
@@ -163,8 +169,9 @@ export default function Checkout() {
               {err('phone')}
             </div>
             <div className="campo">
-              <label htmlFor="idNumber">Cédula (opcional)</label>
-              <input id="idNumber" className="input" inputMode="numeric" maxLength={15} placeholder="V-12345678" value={f.idNumber} onChange={(e) => set('idNumber', e.target.value)} />
+              <label htmlFor="idNumber">Cédula {f.delivery === 'shipping' ? '(obligatoria para envíos)' : '(opcional)'}</label>
+              <input id="idNumber" className="input" inputMode="numeric" maxLength={15} placeholder="V-12345678" value={f.idNumber} onChange={(e) => set('idNumber', e.target.value)} {...inv('idNumber')} />
+              {err('idNumber')}
             </div>
           </fieldset>
 
@@ -173,15 +180,27 @@ export default function Checkout() {
             <div className="opciones">
               <label className="opcion">
                 <input type="radio" name="delivery" checked={f.delivery === 'pickup'} onChange={() => set('delivery', 'pickup')} />
-                <span><b>Retiro en tienda</b><br /><span className="small muted">Yaritagua{STORE.address.startsWith('[') ? '' : ` · ${STORE.address}`}</span></span>
+                <span><b>Retiro en tienda</b><br /><span className="small muted">{STORE.address.startsWith('[') ? 'Yaritagua, Yaracuy' : `${STORE.address}, Yaritagua`}</span></span>
               </label>
               <label className="opcion">
                 <input type="radio" name="delivery" checked={f.delivery === 'shipping'} onChange={() => set('delivery', 'shipping')} />
-                <span><b>Envío a cualquier parte del país</b><br /><span className="small muted">El costo del envío se cotiza por WhatsApp</span></span>
+                <span><b>Envío por encomienda (MRW o ZOOM)</b><br /><span className="small muted">A cualquier parte del país. El costo del envío se cotiza por WhatsApp</span></span>
               </label>
             </div>
             {f.delivery === 'shipping' && (
               <>
+                <div className="campo">
+                  <span className="label" id="courier-label">Empresa de encomienda</span>
+                  <div className="row" role="radiogroup" aria-labelledby="courier-label">
+                    {COURIERS.map((c) => (
+                      <label key={c.id} className="opcion" style={{ flex: 1, alignItems: 'center' }}>
+                        <input type="radio" name="courier" checked={f.courier === c.id} onChange={() => set('courier', c.id)} aria-invalid={Boolean(errors.courier)} />
+                        <b>{c.label}</b>
+                      </label>
+                    ))}
+                  </div>
+                  {err('courier')}
+                </div>
                 <div className="campo">
                   <label htmlFor="state">Estado</label>
                   <select id="state" className="input" value={f.state} onChange={(e) => set('state', e.target.value)} {...inv('state')}>
@@ -191,19 +210,14 @@ export default function Checkout() {
                   {err('state')}
                 </div>
                 <div className="campo">
-                  <label htmlFor="city">Ciudad o municipio</label>
-                  <input id="city" className="input" autoComplete="address-level2" maxLength={60} value={f.city} onChange={(e) => set('city', e.target.value)} {...inv('city')} />
-                  {err('city')}
-                </div>
-                <div className="campo">
-                  <label htmlFor="address">Dirección completa</label>
-                  <textarea id="address" className="input" rows={2} autoComplete="street-address" maxLength={200} value={f.address} onChange={(e) => set('address', e.target.value)} {...inv('address')} />
-                  {err('address')}
-                </div>
-                <div className="campo">
-                  <label htmlFor="reference">Punto de referencia</label>
-                  <input id="reference" className="input" maxLength={120} value={f.reference} onChange={(e) => set('reference', e.target.value)} {...inv('reference')} />
-                  {err('reference')}
+                  <label htmlFor="agency">Agencia donde retiras</label>
+                  <input id="agency" className="input" maxLength={150} placeholder="Nombre o dirección de la agencia" value={f.agency} onChange={(e) => set('agency', e.target.value)} {...inv('agency')} />
+                  {err('agency')}
+                  {f.courier && (
+                    <span className="small muted">
+                      ¿No sabes cuál? <a href={COURIERS.find((c) => c.id === f.courier)!.finder} target="_blank" rel="noopener noreferrer">Busca tu agencia {f.courier}</a>
+                    </span>
+                  )}
                 </div>
               </>
             )}
@@ -215,7 +229,7 @@ export default function Checkout() {
               {PAYMENT_METHODS.map((m) => (
                 <label className="opcion" key={m.id}>
                   <input type="radio" name="payment" checked={f.payment === m.id} onChange={() => set('payment', m.id)} />
-                  <span style={{ flex: 1 }}><b>{m.label}</b><br /><span className="small muted">{m.price === 'offer' ? 'Precio efectivo / USDT' : 'Precio transferencia bancaria'}</span></span>
+                  <span style={{ flex: 1 }}><b>{m.label}</b></span>
                   <b className="precio-valor" style={{ color: m.price === 'offer' ? 'var(--naranja-2)' : undefined }}>{usd(totalFor(m.price))}</b>
                 </label>
               ))}
@@ -235,7 +249,7 @@ export default function Checkout() {
           <p className="small muted" style={{ margin: 0 }}>
             Pago: {PAYMENT_METHODS.find((m) => m.id === f.payment)?.label}
             <br />
-            Entrega: {f.delivery === 'shipping' ? 'envío (costo por cotizar)' : 'retiro en tienda (Yaritagua)'}
+            Entrega: {f.delivery === 'shipping' ? `envío${f.courier ? ` por ${f.courier}` : ''} (costo por cotizar)` : 'retiro en tienda (Yaritagua)'}
           </p>
           <button type="submit" className="btn btn-primario btn-bloque">Enviar pedido por WhatsApp</button>
         </aside>

@@ -19,8 +19,7 @@ export const STORE = {
 /** Precio que corresponde a cada forma de pago. */
 export const PAYMENT_METHODS = [
   { id: 'transferencia', label: 'Transferencia bancaria', price: 'max' },
-  { id: 'efectivo', label: 'Efectivo', price: 'offer' },
-  { id: 'usdt', label: 'USDT', price: 'offer' },
+  { id: 'efectivo_usdt', label: 'Efectivo o USDT', price: 'offer' },
 ] as const;
 
 export type PaymentId = (typeof PAYMENT_METHODS)[number]['id'];
@@ -32,3 +31,11 @@ export const PRICE_LABEL = {
 } as const;
 
 export const PAGE_SIZE = 24;
+
+/** Empresas de encomienda para envíos nacionales y su buscador oficial de agencias. */
+export const COURIERS = [
+  { id: 'MRW', label: 'MRW', finder: 'https://mrwve.com/mi-envio#agencias' },
+  { id: 'ZOOM', label: 'ZOOM', finder: 'https://zoom.red/consulta-de-oficinas-personas/' },
+] as const;
+
+export type CourierId = (typeof COURIERS)[number]['id'];
