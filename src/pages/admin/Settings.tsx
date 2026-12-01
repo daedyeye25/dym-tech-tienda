@@ -4,6 +4,10 @@ import { financedPrice } from '../../lib/krece';
 import { fetchRates, saveRates } from '../../lib/rates';
 import { bs, toBs, usd } from '../../lib/format';
 
+/** 01/12/2026 20:05 (24 h, sin a. m./p. m.) */
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+
 function parseRate(s: string): number {
   const n = Number(s.replace(/\s/g, '').replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? n : NaN;
@@ -70,11 +74,11 @@ function RatesForm() {
         <div className="campo" style={{ flex: 1, minWidth: 160 }}>
           <label htmlFor="tasa">Tasa BCV (Bs) · automática</label>
           <input id="tasa" className="input" readOnly disabled value={t != null ? t.toLocaleString('es-VE', { maximumFractionDigits: 4 }) : 'Sin datos aún'} />
-          {tasa.at && <span className="small muted">Actualizada: {new Date(tasa.at).toLocaleString('es-VE')}</span>}
+          {tasa.at && <span className="small muted" style={{ whiteSpace: 'nowrap' }}>Actualizada: {shortDate(tasa.at)}</span>}
         </div>
       </div>
       {valid && <p className="small muted" style={{ margin: 0 }}>Ejemplo: un producto de {usd(100)} en divisa queda en {usd(financedPrice(100, u, b))} con Krece.{t ? <> Uno de {usd(100)} por transferencia son {bs(toBs(100, t)!)}.</> : null}</p>}
-      {updated && <p className="small muted" style={{ margin: 0 }}>Última actualización: {new Date(updated).toLocaleString('es-VE')}</p>}
+      {updated && <p className="small muted" style={{ margin: 0 }}>Última actualización: {shortDate(updated)}</p>}
       <div className="row"><button className="btn btn-primario" onClick={save} disabled={busy}>{busy ? 'Guardando…' : 'Guardar tasas'}</button></div>
       {msg && <p className={`aviso ${msg.ok ? 'aviso-ok' : 'aviso-error'}`} role="status">{msg.text}</p>}
     </div>
