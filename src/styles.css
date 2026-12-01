@@ -227,3 +227,8 @@ h3 { font-size: 0.95rem; font-weight: 700; }
 button.pastilla { color: inherit; font: inherit; font-weight: 700; font-size: 0.9rem; }
 .pastilla .chip-krece, .pastilla .chip-cashea { display: inline-block; }
 .pastilla .chip-krece::before, .pastilla .chip-cashea::before { margin-right: 8px; }
+/* Pasos del pedido: separación clara entre una caja y el título siguiente */
+.paso { border: 0; padding: 0; margin: 0; min-width: 0; }
+.stack > .paso + .paso { margin-top: 32px; }
+.paso > legend { padding: 0; }
+.paso > legend h2 { margin-bottom: 4px; }

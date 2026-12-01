@@ -156,7 +156,7 @@ export default function Checkout() {
         <div className="stack">
           <h1>Finalizar pedido</h1>
 
-          <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
+          <fieldset className="stack paso">
             <legend><h2>1. Tus datos</h2></legend>
             <div className="campo">
               <label htmlFor="name">Nombre y apellido</label>
@@ -175,7 +175,7 @@ export default function Checkout() {
             </div>
           </fieldset>
 
-          <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
+          <fieldset className="stack paso">
             <legend><h2>2. Entrega</h2></legend>
             <div className="opciones">
               <label className="opcion">
@@ -223,7 +223,7 @@ export default function Checkout() {
             )}
           </fieldset>
 
-          <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
+          <fieldset className="stack paso">
             <legend><h2>3. Forma de pago</h2></legend>
             <div className="opciones">
               {PAYMENT_METHODS.map((m) => (
