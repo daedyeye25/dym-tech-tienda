@@ -15,3 +15,11 @@ export function stockLabel(stock: number): string {
 /** Para buscar sin importar acentos ni mayúsculas. */
 export const fold = (s: string) =>
   s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Bolívares con formato venezolano: Bs. 166.776,57 */
+export const bs = (n: number): string =>
+  `Bs. ${n.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Precio en Bs = tasa BCV × precio transferencia (redondeado al céntimo). */
+export const toBs = (usdPrice: number | null | undefined, tasa: number | null | undefined): number | null =>
+  usdPrice == null || !tasa || !(Number(usdPrice) > 0) ? null : Math.round(Number(usdPrice) * tasa * 100) / 100;

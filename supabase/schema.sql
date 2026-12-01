@@ -123,9 +123,11 @@ insert into public.settings (id) values (true) on conflict do nothing;
 create table if not exists public.rates (
   id          boolean primary key default true check (id),
   usdt        numeric(14, 4) check (usdt > 0),  -- "Precio USDT" (Bs por USDT)
-  bcv         numeric(14, 4) check (bcv > 0),   -- "Precio BCV" (Bs por USD, tasa oficial)
+  bcv         numeric(14, 4) check (bcv > 0),   -- "Precio BCV" (Bs por USD) para el cálculo de Krece
+  tasa_bcv    numeric(14, 4) check (tasa_bcv > 0), -- "Tasa BCV" oficial del día: precio en Bs = tasa × transferencia
   updated_at  timestamptz not null default now()
 );
+alter table public.rates add column if not exists tasa_bcv numeric(14, 4) check (tasa_bcv > 0);
 insert into public.rates (id) values (true) on conflict do nothing;
 
 drop trigger if exists rates_touch on public.rates;
@@ -146,7 +148,7 @@ alter table public.rates       enable row level security;
 revoke all on public.admins, public.products, public.upload_log, public.settings, public.rates from anon, authenticated;
 grant select on public.products to anon;
 grant select on public.rates to anon, authenticated;
-grant update (usdt, bcv) on public.rates to authenticated;
+grant update (usdt, bcv, tasa_bcv) on public.rates to authenticated;
 grant select, insert, update, delete on public.products to authenticated;
 grant select, insert on public.upload_log to authenticated;
 grant select, update on public.settings to authenticated;
