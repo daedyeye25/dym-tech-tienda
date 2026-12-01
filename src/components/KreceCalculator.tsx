@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 import { useState } from 'react';
 import { KRECE, STORE } from '../config';
 import { usd } from '../lib/format';
@@ -22,7 +23,7 @@ export default function KreceCalculator({ code, name, priceBase }: { code: strin
 
   return (
     <section className="krece" aria-labelledby="krece-titulo">
-      <h2 id="krece-titulo" className="krece-titulo"><span className="chip-financia chip-krece">Krece</span> Calcula tu inicial</h2>
+      <h2 id="krece-titulo" className="krece-titulo"><span className="chip-financia chip-krece"><BrandLogo brand="krece" />Krece</span> Calcula tu inicial</h2>
       <fieldset className="krece-opciones">
         <legend className="small muted">Inicial</legend>
         {pcts.map((v) => (

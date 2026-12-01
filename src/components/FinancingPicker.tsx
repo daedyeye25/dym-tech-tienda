@@ -4,6 +4,7 @@ import { usd } from '../lib/format';
 import { financedPrice } from '../lib/krece';
 import type { Rates } from '../lib/rates';
 import type { Product } from '../lib/types';
+import BrandLogo from './BrandLogo';
 import KreceCalculator from './KreceCalculator';
 
 type Choice = 'krece' | 'cashea' | null;
@@ -24,12 +25,12 @@ export default function FinancingPicker({ p, rates, soldOut }: { p: Product; rat
         <span className="small muted">Cómpralo a cuotas:</span>
         {p.krece && (
           <button type="button" className={`pastilla${choice === 'krece' ? ' activa' : ''}`} aria-pressed={choice === 'krece'} onClick={() => toggle('krece')}>
-            <span className="chip-krece" aria-hidden="true" />Quiero pagar con Krece
+            <BrandLogo brand="krece" size={20} />Quiero pagar con Krece
           </button>
         )}
         {p.cashea && (
           <button type="button" className={`pastilla${choice === 'cashea' ? ' activa' : ''}`} aria-pressed={choice === 'cashea'} onClick={() => toggle('cashea')}>
-            <span className="chip-cashea" aria-hidden="true" />Quiero pagar con Cashea
+            <BrandLogo brand="cashea" size={20} />Quiero pagar con Cashea
           </button>
         )}
       </div>
@@ -41,7 +42,7 @@ export default function FinancingPicker({ p, rates, soldOut }: { p: Product; rat
         ))}
       {choice === 'cashea' && (
         <section className="krece">
-          <h2 className="krece-titulo"><span className="chip-financia chip-cashea">Cashea</span> Paga a cuotas con Cashea</h2>
+          <h2 className="krece-titulo"><span className="chip-financia chip-cashea"><BrandLogo brand="cashea" />Cashea</span> Paga a cuotas con Cashea</h2>
           <p className="small muted" style={{ margin: 0 }}>Escríbenos por WhatsApp y te indicamos la inicial y las cuotas para este producto.</p>
           <a className="btn btn-secundario btn-bloque" href={casheaLink} target="_blank" rel="noopener noreferrer">Pedir con Cashea por WhatsApp</a>
         </section>

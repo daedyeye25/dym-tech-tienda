@@ -116,9 +116,8 @@ h3 { font-size: 0.95rem; font-weight: 700; }
 .financia-grande { gap: 8px; }
 .chip-financia { font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--azul-3); background: var(--azul-2); color: var(--blanco); letter-spacing: 0.02em; }
 .financia-grande .chip-financia { font-size: 0.85rem; padding: 4px 12px; }
-.chip-krece::before, .chip-cashea::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-.chip-krece::before { background: #8b5cf6; }
-.chip-cashea::before { background: #facc15; }
+.chip-financia { display: inline-flex; align-items: center; gap: 5px; }
+.logo-financia { display: block; flex: none; border-radius: 4px; object-fit: contain; }
 .etiqueta-oferta { background: var(--naranja); color: var(--negro); }
 
 .precios { display: grid; gap: 2px; }
@@ -225,8 +224,7 @@ h3 { font-size: 0.95rem; font-weight: 700; }
 .krece-resultado .krece-total { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
 .krece-resultado .krece-total b { color: var(--blanco); }
 button.pastilla { color: inherit; font: inherit; font-weight: 700; font-size: 0.9rem; }
-.pastilla .chip-krece, .pastilla .chip-cashea { display: inline-block; }
-.pastilla .chip-krece::before, .pastilla .chip-cashea::before { margin-right: 8px; }
+button.pastilla { display: inline-flex; align-items: center; gap: 8px; }
 /* Pasos del pedido: separación clara entre una caja y el título siguiente */
 .paso { border: 0; padding: 0; margin: 0; min-width: 0; }
 .stack > .paso + .paso { margin-top: 32px; }
@@ -234,3 +232,4 @@ button.pastilla { color: inherit; font: inherit; font-weight: 700; font-size: 0.
 .paso > legend h2 { margin-bottom: 4px; }
 .precio-bs .precio-valor { font-weight: 600; font-size: 0.82rem; color: var(--texto-2); }
 .caja-precios .precio-bs .precio-valor { font-size: 1rem; }
+.hero .eslogan { margin: 6px 0 10px; font-size: 1.35rem; font-weight: 800; color: var(--naranja); letter-spacing: 0.01em; }
