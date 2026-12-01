@@ -14,6 +14,15 @@ describe('Krece', () => {
     expect(krecePlan(133, 30, 6).initial).toBe(40); // 39.90 -> 40
     expect(krecePlan(133, 45, 6).initial).toBe(60); // 59.85 -> 60
   });
+  it('la cuota se redondea normal a 1 decimal', () => {
+    expect(krecePlan(133, 30, 6)).toEqual({ pct: 30, initial: 40, installments: 6, installment: 23.3, total: 179.8 }); // 93 ÷ 4 = 23.25 -> 23.3
+    expect(krecePlan(133, 30, 3).installment).toBe(37.2); // 93 ÷ 2,5 = 37.2
+    expect(krecePlan(140, 30, 6).installment).toBe(24.5); // 98 ÷ 4 = 24.5
+    expect(krecePlan(141, 35, 6).installment).toBe(23); // 92 ÷ 4 = 23
+    expect(krecePlan(137, 30, 6).installment).toBe(24); // 96 ÷ 4 = 24
+    expect(krecePlan(136, 30, 6).installment).toBe(23.8); // 95 ÷ 4 = 23.75 -> 23.8
+    expect(krecePlan(186, 30, 3).installment).toBe(52); // 130 ÷ 2,5 = 52
+  });
   it('3 cuotas: el resto se divide entre 2,5', () => {
     expect(krecePlan(250, 40, 3)).toEqual({ pct: 40, initial: 100, installments: 3, installment: 60, total: 280 });
     expect(krecePlan(185, 35, 3)).toEqual({ pct: 35, initial: 65, installments: 3, installment: 48, total: 209 });

@@ -4,7 +4,7 @@ export interface KrecePlan {
   pct: number;
   initial: number; // inicial redondeada normal al dólar
   installments: number;
-  installment: number; // cuota redondeada hacia arriba al centavo
+  installment: number; // cuota redondeada normal a 1 decimal
   total: number; // inicial + todas las cuotas
 }
 
@@ -26,7 +26,8 @@ export function financedPrice(priceOffer: number | null, usdt: number | null, bc
   return Math.round(Math.round(((cash * usdt) / bcv) * 1e4) / 1e4);
 }
 
-const ceilCents = (n: number) => Math.ceil(Math.round(n * 1e6) / 1e4) / 100;
+/** Redondeo normal a 1 decimal (23,25 -> 23,3). Se estabiliza antes para evitar errores de coma flotante. */
+const round1 = (n: number) => Math.round(Math.round(n * 1e4) / 1e3) / 10;
 
 /**
  * Inicial = % del precio Krece (ver financedPrice), redondeada normal al dólar.
@@ -38,7 +39,7 @@ export function krecePlan(priceBase: number, pct: number, installments: number):
   // Se redondea a centavos antes para evitar errores de coma flotante (40 % de 250 = 100.00000000000001).
   const initial = Math.min(price, Math.round(Math.round(price * pct) / 100));
   const rest = Math.max(0, price - initial);
-  const installment = ceilCents(rest / plan.divisor);
+  const installment = round1(rest / plan.divisor);
   const total = Math.round((initial + installment * plan.installments) * 100) / 100;
   return { pct, initial, installments: plan.installments, installment, total };
 }
