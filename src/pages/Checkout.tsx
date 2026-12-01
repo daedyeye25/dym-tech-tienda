@@ -232,7 +232,11 @@ export default function Checkout() {
             </div>
           ))}
           <div className="total" aria-live="polite"><span>Total productos</span><span>{usd(total)}</span></div>
-          <p className="small muted" style={{ margin: 0 }}>{f.delivery === 'shipping' ? 'Envío por cotizar.' : 'Retiro en tienda (Yaritagua).'}</p>
+          <p className="small muted" style={{ margin: 0 }}>
+            Pago: {PAYMENT_METHODS.find((m) => m.id === f.payment)?.label}
+            <br />
+            Entrega: {f.delivery === 'shipping' ? 'envío (costo por cotizar)' : 'retiro en tienda (Yaritagua)'}
+          </p>
           <button type="submit" className="btn btn-primario btn-bloque">Enviar pedido por WhatsApp</button>
         </aside>
       </form>
