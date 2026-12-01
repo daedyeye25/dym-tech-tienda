@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Financing from '../components/Financing';
-import KreceCalculator from '../components/KreceCalculator';
+import FinancingPicker from '../components/FinancingPicker';
 import Prices from '../components/Prices';
 import Stock from '../components/Stock';
 import { Placeholder } from '../components/ProductCard';
@@ -9,7 +9,6 @@ import { cart, useCart } from '../lib/cart';
 import { isSoldOut, maxUnits } from '../lib/format';
 import { largeUrl, thumbUrl } from '../lib/images';
 import { fetchProduct } from '../lib/products';
-import { financedPrice } from '../lib/krece';
 import { fetchRates, type Rates } from '../lib/rates';
 import type { Product } from '../lib/types';
 
@@ -30,8 +29,8 @@ export default function ProductPage() {
   }, [code]);
 
   useEffect(() => {
-    if (p?.krece) fetchRates().then(setRates).catch(() => setRates(null));
-  }, [p?.krece]);
+    if (p?.krece || p?.cashea) fetchRates().then(setRates).catch(() => setRates(null));
+  }, [p?.krece, p?.cashea]);
 
   useEffect(() => {
     if (p) document.title = `${p.name} | DYM TECH`;
@@ -91,7 +90,7 @@ export default function ProductPage() {
             <Prices max={p.price_max} offer={p.price_offer} />
           </div>
           <Stock stock={p.stock} />
-          <Financing p={p} large />
+          {soldOut && <Financing p={p} large />}
           {!soldOut && (
             <div className="row">
               <div className="cantidad">
@@ -107,10 +106,7 @@ export default function ProductPage() {
               </button>
             </div>
           )}
-          {(() => {
-            const base = p.krece && !soldOut && rates ? financedPrice(p.price_offer, rates.usdt, rates.bcv) : null;
-            return base ? <KreceCalculator code={p.code} name={p.name} priceBase={base} /> : null;
-          })()}
+          <FinancingPicker p={p} rates={rates} soldOut={soldOut} />
           {msg && <p className="aviso aviso-ok" role="status">{msg} <Link to="/carrito">Ver carrito</Link></p>}
           {p.description && (
             <section>

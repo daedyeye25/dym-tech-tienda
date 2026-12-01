@@ -224,3 +224,6 @@ h3 { font-size: 0.95rem; font-weight: 700; }
 .krece-resultado b { font-size: 1.3rem; color: var(--naranja-2); }
 .krece-resultado .krece-total { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
 .krece-resultado .krece-total b { color: var(--blanco); }
+button.pastilla { color: inherit; font: inherit; font-weight: 700; font-size: 0.9rem; }
+.pastilla .chip-krece, .pastilla .chip-cashea { display: inline-block; }
+.pastilla .chip-krece::before, .pastilla .chip-cashea::before { margin-right: 8px; }
