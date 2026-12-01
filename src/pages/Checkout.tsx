@@ -180,7 +180,7 @@ export default function Checkout() {
             <div className="opciones">
               <label className="opcion">
                 <input type="radio" name="delivery" checked={f.delivery === 'pickup'} onChange={() => set('delivery', 'pickup')} />
-                <span><b>Retiro en tienda</b><br /><span className="small muted">{STORE.address.startsWith('[') ? 'Yaritagua, Yaracuy' : STORE.address}</span></span>
+                <span><b>Retiro en tienda</b><br /><span className="small muted">{STORE.address.startsWith('[') ? 'Yaritagua, Yaracuy' : STORE.address}</span>{!STORE.address.startsWith('[') && <><br /><a className="small" href={STORE.mapsUrl} target="_blank" rel="noopener noreferrer">📍 Ver en el mapa</a></>}</span>
               </label>
               <label className="opcion">
                 <input type="radio" name="delivery" checked={f.delivery === 'shipping'} onChange={() => set('delivery', 'shipping')} />

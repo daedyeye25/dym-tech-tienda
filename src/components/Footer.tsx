@@ -30,7 +30,11 @@ export default function Footer() {
         </div>
         <div>
           <h3>Contacto</h3>
-          {!pending(STORE.address) && <p>📍 {STORE.address}</p>}
+          {!pending(STORE.address) && (
+            <p>
+              <a href={STORE.mapsUrl} target="_blank" rel="noopener noreferrer">📍 {STORE.address}</a>
+            </p>
+          )}
           <p>
             <a href={`https://api.whatsapp.com/send?phone=${STORE.whatsapp}`} target="_blank" rel="noopener noreferrer">WhatsApp {phoneLabel(STORE.whatsapp)}</a>
           </p>
