@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialOptions, krecePlan } from '../krece.ts';
+import { financedPrice, initialOptions, krecePlan } from '../krece.ts';
 
 describe('Krece', () => {
   it('ofrece inicial de 30 % a 50 % de 5 en 5', () => {
@@ -12,5 +12,12 @@ describe('Krece', () => {
   it('3 cuotas: el resto se divide entre 2,5', () => {
     expect(krecePlan(250, 40, 3)).toEqual({ pct: 40, initial: 100, installments: 3, installment: 60, total: 280 });
     expect(krecePlan(185, 35, 3)).toEqual({ pct: 35, initial: 65, installments: 3, installment: 48, total: 209 });
+  });
+  it('precio Krece = efectivo × USDT ÷ BCV, hacia arriba al dólar', () => {
+    expect(financedPrice(100, 60, 50)).toBe(120);
+    expect(financedPrice(165.5, 58.4, 47.3)).toBe(205); // 204.33… -> 205
+    expect(financedPrice(100, 50, 50)).toBe(100);
+    expect(financedPrice(100, null, 50)).toBeNull();
+    expect(financedPrice(null, 60, 50)).toBeNull();
   });
 });

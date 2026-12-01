@@ -1,5 +1,76 @@
 import { useEffect, useState } from 'react';
 import { getSettings, setNewProductsVisible } from '../../lib/admin';
+import { financedPrice } from '../../lib/krece';
+import { fetchRates, saveRates } from '../../lib/rates';
+import { usd } from '../../lib/format';
+
+function parseRate(s: string): number {
+  const n = Number(s.replace(/\s/g, '').replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? n : NaN;
+}
+
+function RatesForm() {
+  const [usdt, setUsdt] = useState('');
+  const [bcv, setBcv] = useState('');
+  const [updated, setUpdated] = useState<string | undefined>();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    fetchRates()
+      .then((r) => {
+        setUsdt(r.usdt != null ? String(r.usdt) : '');
+        setBcv(r.bcv != null ? String(r.bcv) : '');
+        setUpdated(r.updated_at);
+      })
+      .catch((e: Error) => setMsg({ ok: false, text: e.message }));
+  }, []);
+
+  const u = parseRate(usdt);
+  const b = parseRate(bcv);
+  const valid = !Number.isNaN(u) && !Number.isNaN(b);
+
+  async function save() {
+    if (!valid) {
+      setMsg({ ok: false, text: 'Escribe ambas tasas como números mayores que cero (ej. 58,40).' });
+      return;
+    }
+    setBusy(true);
+    try {
+      await saveRates(u, b);
+      setUpdated(new Date().toISOString());
+      setMsg({ ok: true, text: 'Tasas guardadas. La tienda ya calcula Krece con estos valores.' });
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="stack">
+      <h2>Tasas para Krece y Cashea</h2>
+      <p className="small muted">
+        Precio Krece = precio efectivo / USDT × Precio USDT ÷ Precio BCV, redondeado hacia arriba al dólar.
+        Con ese precio se calculan la inicial y las cuotas. Mientras falte alguna tasa, la calculadora Krece no se muestra.
+      </p>
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        <div className="campo" style={{ flex: 1, minWidth: 160 }}>
+          <label htmlFor="usdt">Precio USDT (Bs)</label>
+          <input id="usdt" className="input" inputMode="decimal" value={usdt} onChange={(e) => setUsdt(e.target.value)} placeholder="Ej. 58,40" />
+        </div>
+        <div className="campo" style={{ flex: 1, minWidth: 160 }}>
+          <label htmlFor="bcv">Precio BCV (Bs)</label>
+          <input id="bcv" className="input" inputMode="decimal" value={bcv} onChange={(e) => setBcv(e.target.value)} placeholder="Ej. 47,30" />
+        </div>
+      </div>
+      {valid && <p className="small muted" style={{ margin: 0 }}>Ejemplo: un producto de {usd(100)} en efectivo queda en {usd(financedPrice(100, u, b))} con Krece.</p>}
+      {updated && <p className="small muted" style={{ margin: 0 }}>Última actualización: {new Date(updated).toLocaleString('es-VE')}</p>}
+      <div className="row"><button className="btn btn-primario" onClick={save} disabled={busy}>{busy ? 'Guardando…' : 'Guardar tasas'}</button></div>
+      {msg && <p className={`aviso ${msg.ok ? 'aviso-ok' : 'aviso-error'}`} role="status">{msg.text}</p>}
+    </div>
+  );
+}
 
 export default function Settings() {
   const [value, setValue] = useState<boolean | null>(null);
@@ -21,6 +92,8 @@ export default function Settings() {
   return (
     <section className="stack" style={{ maxWidth: 640 }}>
       <h1>Ajustes</h1>
+      <RatesForm />
+      <h2>Productos nuevos</h2>
       {value !== null && (
         <div className="opciones">
           <label className="opcion">

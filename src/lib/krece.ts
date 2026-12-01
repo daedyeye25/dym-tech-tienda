@@ -15,15 +15,24 @@ export function initialOptions(): number[] {
   return out;
 }
 
+/**
+ * Precio base de Krece/Cashea = hacia arriba al dólar de (precio efectivo/USDT × Precio USDT ÷ Precio BCV).
+ * null si faltan las tasas o el precio.
+ */
+export function financedPrice(priceOffer: number | null, usdt: number | null, bcv: number | null): number | null {
+  if (priceOffer == null || !usdt || !bcv || !(Number(priceOffer) > 0)) return null;
+  return Math.ceil(Math.round(((Number(priceOffer) * usdt) / bcv) * 1e4) / 1e4);
+}
+
 const ceilCents = (n: number) => Math.ceil(Math.round(n * 1e6) / 1e4) / 100;
 
 /**
- * Inicial = % del precio de transferencia, redondeada hacia arriba al dólar.
+ * Inicial = % del precio Krece (ver financedPrice), redondeada hacia arriba al dólar.
  * Cuota = (precio − inicial) ÷ divisor del plan (6 cuotas ÷ 4, 3 cuotas ÷ 2,5).
  */
-export function krecePlan(priceTransfer: number, pct: number, installments: number): KrecePlan {
+export function krecePlan(priceBase: number, pct: number, installments: number): KrecePlan {
   const plan = KRECE.plans.find((p) => p.installments === installments) ?? KRECE.plans[0];
-  const price = Number(priceTransfer);
+  const price = Number(priceBase);
   // Se redondea a centavos antes de ceil para evitar errores de coma flotante (40 % de 250 = 100.00000000000001).
   const initial = Math.min(price, Math.ceil(Math.round(price * pct) / 100));
   const rest = Math.max(0, price - initial);

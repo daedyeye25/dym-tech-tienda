@@ -66,3 +66,20 @@ set role anon;
 select 'anon ve tras confirmar (esperado 01001,06049)' as t, string_agg(code, ',' order by code) from public.products;
 reset role;
 
+
+-- 5) Tasas Krece/Cashea: todos leen, solo el admin escribe
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select 'anon lee tasas' as t, usdt, bcv from public.rates;
+update public.rates set usdt = 1;                       -- debe fallar
+reset role;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+set role authenticated;
+update public.rates set usdt = 1, bcv = 1;              -- 0 filas (no es admin)
+reset role;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+set role authenticated;
+update public.rates set usdt = 58.4, bcv = 47.3;        -- admin: 1 fila
+update public.rates set usdt = -1;                      -- debe fallar (check)
+reset role;
+select 'tasas finales (esperado 58.4 / 47.3)' as t, usdt, bcv from public.rates;

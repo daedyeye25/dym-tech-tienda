@@ -117,16 +117,36 @@ create table if not exists public.settings (
 insert into public.settings (id) values (true) on conflict do nothing;
 
 -- ---------------------------------------------------------------------
+-- Tasas para Krece y Cashea (una sola fila, lectura pública)
+-- Precio Krece = redondear hacia arriba(precio efectivo × usdt ÷ bcv).
+-- ---------------------------------------------------------------------
+create table if not exists public.rates (
+  id          boolean primary key default true check (id),
+  usdt        numeric(14, 4) check (usdt > 0),  -- "Precio USDT" (Bs por USDT)
+  bcv         numeric(14, 4) check (bcv > 0),   -- "Precio BCV" (Bs por USD, tasa oficial)
+  updated_at  timestamptz not null default now()
+);
+insert into public.rates (id) values (true) on conflict do nothing;
+
+drop trigger if exists rates_touch on public.rates;
+create trigger rates_touch
+before update on public.rates
+for each row execute function public.touch_updated_at();
+
+-- ---------------------------------------------------------------------
 -- Row Level Security
 -- ---------------------------------------------------------------------
 alter table public.admins      enable row level security;
 alter table public.products    enable row level security;
 alter table public.upload_log  enable row level security;
 alter table public.settings    enable row level security;
+alter table public.rates       enable row level security;
 
 -- Permisos de tabla: anon solo puede leer productos.
-revoke all on public.admins, public.products, public.upload_log, public.settings from anon, authenticated;
+revoke all on public.admins, public.products, public.upload_log, public.settings, public.rates from anon, authenticated;
 grant select on public.products to anon;
+grant select on public.rates to anon, authenticated;
+grant update (usdt, bcv) on public.rates to authenticated;
 grant select, insert, update, delete on public.products to authenticated;
 grant select, insert on public.upload_log to authenticated;
 grant select, update on public.settings to authenticated;
@@ -160,6 +180,15 @@ create policy upload_log_admin_all on public.upload_log
 drop policy if exists settings_admin_all on public.settings;
 create policy settings_admin_all on public.settings
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- rates: todos pueden leer las tasas (la tienda calcula el precio Krece); solo el admin las cambia.
+drop policy if exists rates_public_read on public.rates;
+create policy rates_public_read on public.rates
+  for select to anon, authenticated using (true);
+
+drop policy if exists rates_admin_update on public.rates;
+create policy rates_admin_update on public.rates
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- admins: cada admin puede verse a sí mismo (para saber si es admin).
 drop policy if exists admins_self_read on public.admins;

@@ -9,6 +9,8 @@ import { cart, useCart } from '../lib/cart';
 import { isSoldOut, maxUnits } from '../lib/format';
 import { largeUrl, thumbUrl } from '../lib/images';
 import { fetchProduct } from '../lib/products';
+import { financedPrice } from '../lib/krece';
+import { fetchRates, type Rates } from '../lib/rates';
 import type { Product } from '../lib/types';
 
 export default function ProductPage() {
@@ -18,6 +20,7 @@ export default function ProductPage() {
   const [active, setActive] = useState(0);
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState('');
+  const [rates, setRates] = useState<Rates | null>(null);
   const inCart = useCart().find((i) => i.code === code)?.qty ?? 0;
 
   useEffect(() => {
@@ -25,6 +28,10 @@ export default function ProductPage() {
     setActive(0);
     fetchProduct(code).then(setP).catch((e: Error) => setError(e.message));
   }, [code]);
+
+  useEffect(() => {
+    if (p?.krece) fetchRates().then(setRates).catch(() => setRates(null));
+  }, [p?.krece]);
 
   useEffect(() => {
     if (p) document.title = `${p.name} | DYM TECH`;
@@ -100,7 +107,10 @@ export default function ProductPage() {
               </button>
             </div>
           )}
-          {p.krece && !soldOut && Number(p.price_max) > 0 && <KreceCalculator code={p.code} name={p.name} priceTransfer={Number(p.price_max)} />}
+          {(() => {
+            const base = p.krece && !soldOut && rates ? financedPrice(p.price_offer, rates.usdt, rates.bcv) : null;
+            return base ? <KreceCalculator code={p.code} name={p.name} priceBase={base} /> : null;
+          })()}
           {msg && <p className="aviso aviso-ok" role="status">{msg} <Link to="/carrito">Ver carrito</Link></p>}
           {p.description && (
             <section>

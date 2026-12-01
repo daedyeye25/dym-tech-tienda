@@ -4,16 +4,16 @@ import { usd } from '../lib/format';
 import { initialOptions, krecePlan } from '../lib/krece';
 
 /** Calculadora Krece: el cliente escoge la inicial y (si hay opciones) el número de cuotas. */
-export default function KreceCalculator({ code, name, priceTransfer }: { code: string; name: string; priceTransfer: number }) {
+export default function KreceCalculator({ code, name, priceBase }: { code: string; name: string; priceBase: number }) {
   const pcts = initialOptions();
   const [pct, setPct] = useState(pcts[0]);
   const [n, setN] = useState(KRECE.plans[KRECE.plans.length - 1].installments);
-  const plan = krecePlan(priceTransfer, pct, n);
+  const plan = krecePlan(priceBase, pct, n);
 
   const text = [
     `Hola DYM TECH 👋 Quiero comprar con *Krece*:`,
     `📱 ${name} (Cód. ${code})`,
-    `💵 Precio: ${usd(priceTransfer)}`,
+    `💵 Precio Krece: ${usd(priceBase)}`,
     `✅ Inicial ${pct}%: ${usd(plan.initial)}`,
     `🗓️ ${n} cuotas de ${usd(plan.installment)}`,
     `🧾 Total con Krece: ${usd(plan.total)}`,
@@ -48,7 +48,7 @@ export default function KreceCalculator({ code, name, priceTransfer }: { code: s
         <div><span className="small muted">{n} cuotas de</span><b>{usd(plan.installment)}</b></div>
         <div className="krece-total"><span className="small muted">Total a pagar con Krece</span><b>{usd(plan.total)}</b></div>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>Calculado sobre el precio de transferencia bancaria ({usd(priceTransfer)}). La aprobación y el plan final los confirma Krece en la tienda.</p>
+      <p className="small muted" style={{ margin: 0 }}>Precio con Krece: {usd(priceBase)}. La aprobación y el plan final los confirma Krece en la tienda.</p>
       <a className="btn btn-secundario btn-bloque" href={link} target="_blank" rel="noopener noreferrer">Pedir con Krece por WhatsApp</a>
     </section>
   );
