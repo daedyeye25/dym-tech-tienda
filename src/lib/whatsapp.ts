@@ -22,9 +22,17 @@ export type Delivery =
   | { type: 'pickup' }
   | { type: 'shipping'; courier: CourierId; state: string; agency: string };
 
+/** Producto agotado por el que el cliente pregunta (sin precio). */
+export interface ConsultaLine {
+  code: string;
+  name: string;
+  qty: number;
+}
+
 export interface Order {
   customer: Customer;
   lines: OrderLine[];
+  consultas?: ConsultaLine[];
   payment: PaymentId;
   delivery: Delivery;
 }
@@ -67,8 +75,23 @@ export function paymentLabel(id: PaymentId): string {
   return pay.label;
 }
 
+function consultaText(l: ConsultaLine, nameMax: number | null): string {
+  const code = clean(l.code, 20);
+  if (nameMax === null) return `- ${l.qty} x cód. ${code}`;
+  return `• ${l.qty} x ${clean(l.name, nameMax)} (cód. ${code})`;
+}
+
 export function buildMessage(order: Order, nameMax: number | null = 120): string {
   const c = order.customer;
+  const consultas = order.consultas ?? [];
+  // Solo consultas de productos agotados: no hay pago ni entrega todavía.
+  if (!order.lines.length) {
+    const out = ['🔎 *Consulta de disponibilidad — DYM TECH*', `👤 Cliente: ${clean(c.name, 80)}`, `📞 Teléfono: ${cleanPhone(c.phone)}`];
+    out.push('*Productos agotados que me interesan* (¿cuándo llegan?):');
+    for (const l of consultas) out.push(consultaText(l, nameMax));
+    out.push('¡Gracias! Quedo atento a la disponibilidad o fecha de llegada.');
+    return out.join('\n');
+  }
   const out: string[] = [
     '🛒 *Nuevo pedido — DYM TECH*',
     `👤 Cliente: ${clean(c.name, 80)}`,
@@ -80,6 +103,10 @@ export function buildMessage(order: Order, nameMax: number | null = 120): string
   for (const l of order.lines) out.push(lineText(l, nameMax));
   out.push(`💳 Pago: ${paymentLabel(order.payment)}`);
   out.push(`💰 *Total productos: ${usd(orderTotal(order.lines))}*`);
+  if (consultas.length) {
+    out.push('🔎 *Además consulto disponibilidad o fecha de llegada de:*');
+    for (const l of consultas) out.push(consultaText(l, nameMax));
+  }
   const d = order.delivery;
   if (d.type === 'pickup') {
     out.push('🏬 Entrega: Retiro en tienda (Yaritagua)');

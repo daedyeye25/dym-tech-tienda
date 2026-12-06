@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Placeholder } from '../components/ProductCard';
 import { PRICE_LABEL } from '../config';
-import { cart, useCart, type CartNotice } from '../lib/cart';
-import { maxUnits, usd } from '../lib/format';
+import { cart, lineLimit, useCart, type CartNotice } from '../lib/cart';
+import { usd } from '../lib/format';
 import { imageUrl } from '../lib/images';
 
-export function cartTotals(items: ReturnType<typeof useCart>) {
+export function cartTotals(all: ReturnType<typeof useCart>) {
+  const items = all.filter((i) => !i.consulta); // las consultas de agotados no suman
   const offer = items.reduce((t, i) => t + i.qty * Number(i.price_offer ?? i.price_max ?? 0), 0);
   const max = items.reduce((t, i) => t + i.qty * Number(i.price_max ?? i.price_offer ?? 0), 0);
   return { offer: Math.round(offer * 100) / 100, max: Math.round(max * 100) / 100 };
@@ -47,20 +48,24 @@ export default function CartPage() {
                   <div className="linea-img">{i.thumb ? <img src={imageUrl(i.thumb)} alt="" loading="lazy" /> : <Placeholder />}</div>
                   <div className="stack" style={{ minWidth: 0 }}>
                     <Link to={`/producto/${encodeURIComponent(i.code)}`} className="tarjeta-nombre" style={{ minHeight: 0 }}>{i.name}</Link>
-                    <div className="small muted">
-                      Cód. {i.code} · {usd(i.price_max)} transferencia · {usd(i.price_offer)} divisa/USDT
-                    </div>
+                    {i.consulta ? (
+                      <div className="small"><span className="etiqueta-consulta">Consulta</span> Agotado · Cód. {i.code}. Te diremos si lo conseguimos o cuándo llega.</div>
+                    ) : (
+                      <div className="small muted">
+                        Cód. {i.code} · {usd(i.price_max)} transferencia · {usd(i.price_offer)} divisa/USDT
+                      </div>
+                    )}
                     <div className="row">
                       <div className="cantidad">
                         <button onClick={() => cart.setQty(i.code, i.qty - 1)} aria-label={`Quitar una unidad de ${i.name}`}>−</button>
                         <input
-                          type="number" inputMode="numeric" min={1} max={maxUnits(i.stock)} value={i.qty} aria-label={`Cantidad de ${i.name}`}
+                          type="number" inputMode="numeric" min={1} max={lineLimit(i)} value={i.qty} aria-label={`Cantidad de ${i.name}`}
                           onChange={(e) => cart.setQty(i.code, Number(e.target.value) || 1)}
                         />
-                        <button onClick={() => cart.setQty(i.code, i.qty + 1)} disabled={i.qty >= maxUnits(i.stock)} aria-label={`Agregar una unidad de ${i.name}`}>+</button>
+                        <button onClick={() => cart.setQty(i.code, i.qty + 1)} disabled={i.qty >= lineLimit(i)} aria-label={`Agregar una unidad de ${i.name}`}>+</button>
                       </div>
                       <button className="btn btn-secundario btn-chico" onClick={() => cart.remove(i.code)}>Quitar</button>
-                      {i.qty >= maxUnits(i.stock) && <span className="small muted">Máximo disponible</span>}
+                      {i.qty >= lineLimit(i) && !i.consulta && <span className="small muted">Máximo disponible</span>}
                     </div>
                   </div>
                 </div>
@@ -84,8 +89,13 @@ export default function CartPage() {
           <aside className="resumen stack" aria-label="Resumen">
             <div className="precio"><span className="precio-label">{PRICE_LABEL.max}</span><b className="precio-valor">{usd(totals.max)}</b></div>
             <div className="precio"><span className="precio-label">{PRICE_LABEL.offer}</span><b className="precio-valor" style={{ color: 'var(--naranja-2)' }}>{usd(totals.offer)}</b></div>
+            {items.some((i) => i.consulta) && (
+              <p className="small" style={{ margin: 0 }}>
+                {items.filter((i) => i.consulta).length === 1 ? '1 producto agotado va' : `${items.filter((i) => i.consulta).length} productos agotados van`} como consulta y no suma al total.
+              </p>
+            )}
             <p className="small muted" style={{ margin: 0 }}>El total final depende de la forma de pago. El envío se cotiza por WhatsApp.</p>
-            <Link to="/pedido" className="btn btn-primario btn-bloque">Finalizar pedido</Link>
+            <Link to="/pedido" className="btn btn-primario btn-bloque">{items.every((i) => i.consulta) ? 'Enviar consulta' : 'Finalizar pedido'}</Link>
           </aside>
         )}
       </div>

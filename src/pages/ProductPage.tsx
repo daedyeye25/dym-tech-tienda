@@ -5,7 +5,8 @@ import FinancingPicker from '../components/FinancingPicker';
 import Prices from '../components/Prices';
 import Stock from '../components/Stock';
 import { Placeholder } from '../components/ProductCard';
-import { cart, useCart } from '../lib/cart';
+import { CONSULTA_MAX, cart, useCart } from '../lib/cart';
+import { logEvent } from '../lib/stats';
 import { isSoldOut, maxUnits } from '../lib/format';
 import { largeUrl, thumbUrl } from '../lib/images';
 import { fetchProduct, fetchVariants } from '../lib/products';
@@ -57,7 +58,7 @@ export default function ProductPage() {
     );
 
   const soldOut = isSoldOut(p.stock);
-  const available = Math.max(0, maxUnits(p.stock) - inCart);
+  const available = Math.max(0, (soldOut ? CONSULTA_MAX : maxUnits(p.stock)) - inCart);
   const img = p.images[active];
 
   function add() {
@@ -65,7 +66,8 @@ export default function ProductPage() {
       { code: p!.code, name: p!.name, stock: Number(p!.stock), price_max: p!.price_max, price_offer: p!.price_offer, thumb: p!.images[0]?.thumb },
       qty,
     );
-    setMsg(`Tienes ${total} en el carrito.`);
+    if (soldOut) logEvent('consulta', p!.name, { code: p!.code });
+    setMsg(soldOut ? `Quedó en tu carrito como consulta (${total}). Al enviar el pedido te diremos cuándo llega.` : `Tienes ${total} en el carrito.`);
     setQty(1);
   }
 
@@ -116,6 +118,11 @@ export default function ProductPage() {
             </div>
           )}
           <Stock stock={p.stock} />
+          {soldOut && (
+            <p className="aviso" style={{ margin: 0 }}>
+              Este producto está agotado. Agrégalo al carrito como <b>consulta</b> y al enviar tu pedido por WhatsApp te diremos si lo conseguimos o cuándo llega.
+            </p>
+          )}
           {!soldOut && inCart > 0 && (
             <p className="aviso aviso-ok" style={{ margin: 0 }}>
               Ya tienes {inCart} en el <Link to="/carrito">carrito</Link>.{' '}
@@ -123,7 +130,7 @@ export default function ProductPage() {
             </p>
           )}
           {soldOut && <Financing p={p} large />}
-          {!soldOut && (
+          {(
             <div className="row">
               <div className="cantidad">
                 <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Menos">−</button>
@@ -134,7 +141,7 @@ export default function ProductPage() {
                 <button onClick={() => setQty((q) => Math.min(available, q + 1))} aria-label="Más">+</button>
               </div>
               <button className="btn btn-primario" onClick={add} disabled={available <= 0}>
-                {available <= 0 ? 'Máximo en el carrito' : 'Agregar al carrito'}
+                {available <= 0 ? 'Máximo en el carrito' : soldOut ? 'Consultar disponibilidad' : 'Agregar al carrito'}
               </button>
             </div>
           )}

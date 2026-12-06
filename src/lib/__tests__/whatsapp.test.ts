@@ -49,3 +49,19 @@ describe('mensaje de WhatsApp', () => {
     expect(link.message).toContain('Total productos: $300.00');
   });
 });
+
+describe('consultas de agotados', () => {
+  const customer = { name: 'Ana Pérez', phone: '04141234567' };
+  it('solo consultas: mensaje de consulta sin pago ni total', () => {
+    const m = buildMessage({ customer, lines: [], consultas: [{ code: '01005', name: 'Memoria 16GB', qty: 2 }], payment: 'transferencia', delivery: { type: 'pickup' } });
+    expect(m).toContain('Consulta de disponibilidad');
+    expect(m).toContain('2 x Memoria 16GB (cód. 01005)');
+    expect(m).not.toContain('Total');
+  });
+  it('pedido con consultas: suma solo lo disponible y lista las consultas', () => {
+    const m = buildMessage({ customer, lines: [{ code: '1', name: 'Forro', qty: 1, unit: 5 }], consultas: [{ code: '2', name: 'Cargador', qty: 1 }], payment: 'transferencia', delivery: { type: 'pickup' } });
+    expect(m).toContain('Total productos: $5.00');
+    expect(m).toContain('consulto disponibilidad');
+    expect(m).toContain('1 x Cargador (cód. 2)');
+  });
+});

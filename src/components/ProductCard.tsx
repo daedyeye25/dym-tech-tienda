@@ -6,6 +6,7 @@ import { thumbUrl } from '../lib/images';
 import type { ProductListItem } from '../lib/types';
 import Financing from './Financing';
 import Prices from './Prices';
+import { logEvent } from '../lib/stats';
 import Stock from './Stock';
 
 export function Placeholder() {
@@ -25,6 +26,7 @@ export default function ProductCard({ p, variants = 1 }: { p: ProductListItem; v
 
   function add() {
     cart.add({ code: p.code, name: p.name, stock: Number(p.stock), price_max: p.price_max, price_offer: p.price_offer, thumb: img?.thumb });
+    if (soldOut) logEvent('consulta', p.name, { code: p.code });
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   }
@@ -45,8 +47,8 @@ export default function ProductCard({ p, variants = 1 }: { p: ProductListItem; v
             Ver {variants} opciones
           </Link>
         ) : (
-          <button className="btn btn-primario btn-chico btn-bloque" onClick={add} disabled={soldOut} aria-live="polite">
-            {soldOut ? 'Agotado' : added ? '✓ Agregado' : 'Agregar'}
+          <button className={`btn btn-chico btn-bloque ${soldOut ? 'btn-secundario' : 'btn-primario'}`} onClick={add} aria-live="polite" title={soldOut ? 'Agrégalo para preguntar cuándo llega' : undefined}>
+            {added ? (soldOut ? '✓ En consulta' : '✓ Agregado') : soldOut ? 'Consultar disponibilidad' : 'Agregar'}
           </button>
         )}
       </div>

@@ -9,6 +9,7 @@ import History from './History';
 import BulkImages from './BulkImages';
 import Settings from './Settings';
 import Variants from './Variants';
+import Stats from './Stats';
 
 export default function Admin() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -47,6 +48,7 @@ export default function Admin() {
         <NavLink to="/admin/productos">Productos</NavLink>
         <NavLink to="/admin/imagenes">Imágenes masivas</NavLink>
         <NavLink to="/admin/variantes">Variantes</NavLink>
+        <NavLink to="/admin/estadisticas">Estadísticas</NavLink>
         <NavLink to="/admin/historial">Historial</NavLink>
         <NavLink to="/admin/ajustes">Ajustes</NavLink>
         <span className="spacer" />
@@ -58,6 +60,7 @@ export default function Admin() {
         <Route path="productos/:code" element={<ProductEdit />} />
         <Route path="imagenes" element={<BulkImages />} />
         <Route path="variantes" element={<Variants />} />
+        <Route path="estadisticas" element={<Stats />} />
         <Route path="historial" element={<History />} />
         <Route path="ajustes" element={<Settings />} />
       </Routes>

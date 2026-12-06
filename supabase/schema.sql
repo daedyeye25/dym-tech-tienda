@@ -161,6 +161,20 @@ before update on public.rates
 for each row execute function public.rates_touch();
 
 -- ---------------------------------------------------------------------
+-- Estadísticas: qué buscan los clientes y qué productos agotados piden.
+-- El público solo puede agregar filas; leerlas o borrarlas es solo del admin.
+-- ---------------------------------------------------------------------
+create table if not exists public.search_log (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  kind        text not null default 'busqueda' check (kind in ('busqueda', 'consulta')),
+  term        text not null check (length(term) between 1 and 100),
+  code        text check (length(code) <= 40),
+  results     integer check (results between 0 and 100000)
+);
+create index if not exists search_log_created_idx on public.search_log (created_at desc);
+
+-- ---------------------------------------------------------------------
 -- Row Level Security
 -- ---------------------------------------------------------------------
 alter table public.admins      enable row level security;
@@ -168,9 +182,13 @@ alter table public.products    enable row level security;
 alter table public.upload_log  enable row level security;
 alter table public.settings    enable row level security;
 alter table public.rates       enable row level security;
+alter table public.search_log  enable row level security;
 
 -- Permisos de tabla: anon solo puede leer productos.
-revoke all on public.admins, public.products, public.upload_log, public.settings, public.rates from anon, authenticated;
+revoke all on public.admins, public.products, public.upload_log, public.settings, public.rates, public.search_log from anon, authenticated;
+-- Estadísticas: cualquiera registra (solo estas columnas); solo el admin lee y borra.
+grant insert (kind, term, code, results) on public.search_log to anon, authenticated;
+grant select, delete on public.search_log to authenticated;
 grant select on public.products to anon;
 grant select on public.rates to anon, authenticated;
 revoke update on public.rates from authenticated;
@@ -217,6 +235,18 @@ create policy rates_public_read on public.rates
 drop policy if exists rates_admin_update on public.rates;
 create policy rates_admin_update on public.rates
   for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists search_log_public_insert on public.search_log;
+create policy search_log_public_insert on public.search_log
+  for insert to anon, authenticated with check (true);
+
+drop policy if exists search_log_admin_read on public.search_log;
+create policy search_log_admin_read on public.search_log
+  for select to authenticated using (public.is_admin());
+
+drop policy if exists search_log_admin_delete on public.search_log;
+create policy search_log_admin_delete on public.search_log
+  for delete to authenticated using (public.is_admin());
 
 -- admins: cada admin puede verse a sí mismo (para saber si es admin).
 drop policy if exists admins_self_read on public.admins;

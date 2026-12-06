@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { COURIERS, PAYMENT_METHODS, STORE, type CourierId, type PaymentId } from '../config';
 import { cart, useCart } from '../lib/cart';
 import { usd } from '../lib/format';
-import { buildWhatsAppLink, isValidPhone, orderTotal, type Delivery, type OrderLine, type WhatsAppLink } from '../lib/whatsapp';
+import { buildWhatsAppLink, isValidPhone, orderTotal, type ConsultaLine, type Delivery, type OrderLine, type WhatsAppLink } from '../lib/whatsapp';
 
 const ESTADOS = [
   'Amazonas', 'Anzoátegui', 'Apure', 'Aragua', 'Barinas', 'Bolívar', 'Carabobo', 'Cojedes', 'Delta Amacuro', 'Distrito Capital',
@@ -54,26 +54,29 @@ export default function Checkout() {
   };
   const priceKind = PAYMENT_METHODS.find((p) => p.id === f.payment)?.price ?? 'offer';
 
+  const buy = useMemo(() => items.filter((i) => !i.consulta), [items]);
+  const consultas: ConsultaLine[] = useMemo(() => items.filter((i) => i.consulta).map(({ code, name, qty }) => ({ code, name, qty })), [items]);
+  const onlyConsulta = buy.length === 0 && consultas.length > 0;
   const lines: OrderLine[] = useMemo(
     () =>
-      items.map((i) => ({
+      buy.map((i) => ({
         code: i.code,
         name: i.name,
         qty: i.qty,
         unit: Number(priceKind === 'offer' ? i.price_offer ?? i.price_max : i.price_max ?? i.price_offer) || 0,
       })),
-    [items, priceKind],
+    [buy, priceKind],
   );
   const total = orderTotal(lines);
   // Total del carrito con cada tipo de precio, para mostrarlo junto a cada forma de pago.
   const totalFor = (kind: 'max' | 'offer') =>
-    orderTotal(items.map((i) => ({ code: i.code, name: i.name, qty: i.qty, unit: Number(kind === 'offer' ? i.price_offer ?? i.price_max : i.price_max ?? i.price_offer) || 0 })));
+    orderTotal(buy.map((i) => ({ code: i.code, name: i.name, qty: i.qty, unit: Number(kind === 'offer' ? i.price_offer ?? i.price_max : i.price_max ?? i.price_offer) || 0 })));
 
   function validate(): boolean {
     const e: typeof errors = {};
     if (f.name.trim().length < 3) e.name = 'Escribe tu nombre completo';
     if (!isValidPhone(f.phone)) e.phone = 'Escribe un teléfono válido, ej. 0414-1234567';
-    if (f.delivery === 'shipping') {
+    if (f.delivery === 'shipping' && !onlyConsulta) {
       if (!/\d{6,}/.test(f.idNumber)) e.idNumber = 'La cédula es obligatoria para enviar por encomienda';
       if (!f.courier) e.courier = 'Elige MRW o ZOOM';
       if (!f.state) e.state = 'Elige el estado';
@@ -98,7 +101,7 @@ export default function Checkout() {
     }
     const delivery: Delivery =
       f.delivery === 'pickup' ? { type: 'pickup' } : { type: 'shipping', courier: f.courier as CourierId, state: f.state, agency: f.agency };
-    const link = buildWhatsAppLink(STORE.whatsapp, { customer: { name, phone, idNumber }, lines, payment: f.payment, delivery });
+    const link = buildWhatsAppLink(STORE.whatsapp, { customer: { name, phone, idNumber }, lines, consultas, payment: f.payment, delivery });
     setSent(link);
     if (!link.tooLong) window.open(link.url, '_blank', 'noopener');
   }
@@ -154,7 +157,8 @@ export default function Checkout() {
     <div className="contenedor">
       <form className="layout-carrito" onSubmit={submit} noValidate>
         <div className="stack">
-          <h1>Finalizar pedido</h1>
+          <h1>{onlyConsulta ? 'Consultar disponibilidad' : 'Finalizar pedido'}</h1>
+          {onlyConsulta && <p className="muted" style={{ margin: 0 }}>Déjanos tus datos y te escribimos por WhatsApp cuando sepamos si lo conseguimos o cuándo llega.</p>}
 
           <fieldset className="stack paso">
             <legend><h2>1. Tus datos</h2></legend>
@@ -169,12 +173,13 @@ export default function Checkout() {
               {err('phone')}
             </div>
             <div className="campo">
-              <label htmlFor="idNumber">Cédula {f.delivery === 'shipping' ? '(obligatoria para envíos)' : '(opcional)'}</label>
+              <label htmlFor="idNumber">Cédula {f.delivery === 'shipping' && !onlyConsulta ? '(obligatoria para envíos)' : '(opcional)'}</label>
               <input id="idNumber" className="input" inputMode="numeric" maxLength={15} placeholder="V-12345678" value={f.idNumber} onChange={(e) => set('idNumber', e.target.value)} {...inv('idNumber')} />
               {err('idNumber')}
             </div>
           </fieldset>
 
+          {!onlyConsulta && (<>
           <fieldset className="stack paso">
             <legend><h2>2. Entrega</h2></legend>
             <div className="opciones">
@@ -235,6 +240,7 @@ export default function Checkout() {
               ))}
             </div>
           </fieldset>
+          </>)}
         </div>
 
         <aside className="resumen stack" aria-label="Resumen del pedido">
@@ -245,13 +251,20 @@ export default function Checkout() {
               <span className="precio-valor">{usd(l.qty * l.unit)}</span>
             </div>
           ))}
-          <div className="total" aria-live="polite"><span>Total productos</span><span>{usd(total)}</span></div>
-          <p className="small muted" style={{ margin: 0 }}>
+          {consultas.map((l) => (
+            <div key={l.code} className="precio small">
+              <span>{l.qty} x {l.name}</span>
+              <span className="etiqueta-consulta">Consulta</span>
+            </div>
+          ))}
+          {!onlyConsulta && <div className="total" aria-live="polite"><span>Total productos</span><span>{usd(total)}</span></div>}
+          {!onlyConsulta && <p className="small muted" style={{ margin: 0 }}>
             Pago: {PAYMENT_METHODS.find((m) => m.id === f.payment)?.label}
             <br />
             Entrega: {f.delivery === 'shipping' ? `envío${f.courier ? ` por ${f.courier}` : ''} (costo por cotizar)` : 'retiro en tienda (Yaritagua)'}
-          </p>
-          <button type="submit" className="btn btn-primario btn-bloque">Enviar pedido por WhatsApp</button>
+          </p>}
+          {consultas.length > 0 && !onlyConsulta && <p className="small" style={{ margin: 0 }}>Los productos en consulta están agotados: no suman al total y te diremos cuándo llegan.</p>}
+          <button type="submit" className="btn btn-primario btn-bloque">{onlyConsulta ? 'Enviar consulta por WhatsApp' : 'Enviar pedido por WhatsApp'}</button>
         </aside>
       </form>
     </div>

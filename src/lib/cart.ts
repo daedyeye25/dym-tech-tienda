@@ -12,6 +12,7 @@ export interface CartItem {
   price_max: number | null;
   price_offer: number | null;
   thumb?: string; // ruta de la miniatura
+  consulta?: boolean; // agotado: el cliente pregunta por disponibilidad o fecha de llegada
 }
 
 export interface CartNotice {
@@ -21,6 +22,12 @@ export interface CartNotice {
 }
 
 const KEY = 'dym-carrito-v1';
+
+/** Máximo de unidades que se pueden pedir en una consulta de un producto agotado. */
+export const CONSULTA_MAX = 10;
+
+/** Unidades que admite la línea: el stock, o hasta CONSULTA_MAX si es consulta. */
+export const lineLimit = (i: Pick<CartItem, 'stock' | 'consulta'>) => (i.consulta ? CONSULTA_MAX : maxUnits(i.stock));
 let items: CartItem[] = load();
 const listeners = new Set<() => void>();
 
@@ -60,20 +67,21 @@ export const cart = {
     listeners.add(l);
     return () => listeners.delete(l);
   },
-  /** Agrega unidades sin pasar del stock. Devuelve cuántas quedaron en el carrito. */
-  add(p: Omit<CartItem, 'qty'>, qty = 1): number {
-    const limit = maxUnits(p.stock);
-    if (limit <= 0) return 0;
+  /** Agrega unidades sin pasar del stock. Si está agotado, queda como consulta. Devuelve cuántas quedaron en el carrito. */
+  add(p: Omit<CartItem, 'qty' | 'consulta'>, qty = 1): number {
+    const consulta = maxUnits(p.stock) <= 0;
+    const limit = lineLimit({ stock: p.stock, consulta });
     const current = items.find((i) => i.code === p.code);
     const newQty = Math.min(limit, (current?.qty ?? 0) + qty);
-    if (current) save(items.map((i) => (i.code === p.code ? { ...i, ...p, qty: newQty } : i)));
-    else save([...items, { ...p, qty: newQty }]);
+    const line = { ...p, consulta: consulta || undefined, qty: newQty };
+    if (current) save(items.map((i) => (i.code === p.code ? line : i)));
+    else save([...items, line]);
     return newQty;
   },
   setQty(code: string, qty: number) {
     save(
       items
-        .map((i) => (i.code === code ? { ...i, qty: Math.max(0, Math.min(maxUnits(i.stock), Math.floor(qty))) } : i))
+        .map((i) => (i.code === code ? { ...i, qty: Math.max(0, Math.min(lineLimit(i), Math.floor(qty))) } : i))
         .filter((i) => i.qty > 0),
     );
   },
@@ -97,8 +105,17 @@ export const cart = {
         continue;
       }
       const limit = maxUnits(p.stock);
+      const fresh = { ...i, name: p.name, stock: Number(p.stock), price_max: p.price_max, price_offer: p.price_offer };
       if (limit <= 0) {
-        notices.push({ code: i.code, name: p.name, text: 'se agotó y se quitó del carrito' });
+        // Agotado: queda como consulta de disponibilidad en vez de desaparecer.
+        if (!i.consulta) notices.push({ code: i.code, name: p.name, text: 'se agotó; quedó como consulta de disponibilidad' });
+        next.push({ ...fresh, consulta: true, qty: Math.min(i.qty, CONSULTA_MAX) });
+        continue;
+      }
+      if (i.consulta) {
+        const qty = Math.min(i.qty, limit);
+        notices.push({ code: i.code, name: p.name, text: 'ya está disponible; ahora puedes comprarlo' });
+        next.push({ ...fresh, consulta: undefined, qty });
         continue;
       }
       let qty = i.qty;

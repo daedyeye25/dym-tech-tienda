@@ -239,3 +239,4 @@ a.pastilla.variante { text-decoration: none; color: var(--blanco); }
 a.pastilla.variante.activa { color: var(--negro); }
 a.pastilla.variante:hover { border-color: var(--naranja); }
 .variante-agotada { opacity: 0.55; text-decoration: line-through !important; }
+.etiqueta-consulta { display: inline-block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--azul-3); color: var(--blanco); margin-right: 4px; }

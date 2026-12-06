@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import { groupSizes, onePerGroup } from '../lib/variants';
+import { logEvent } from '../lib/stats';
 import { PAGE_SIZE } from '../config';
 import { isSoldOut } from '../lib/format';
 import { matches, parseQuery, relevance } from '../lib/search';
@@ -70,6 +71,13 @@ export default function Catalog() {
       ),
     );
   }, [data, cat, q, orden, ocultarAgotados]);
+
+  // Estadísticas: se registra lo que el cliente buscó cuando deja de escribir.
+  useEffect(() => {
+    if (!data || !q) return;
+    const t = setTimeout(() => logEvent('busqueda', q, { results: results.length }), 1500);
+    return () => clearTimeout(t);
+  }, [data, q, results.length]);
 
   // Carga progresiva al llegar al final.
   useEffect(() => {
