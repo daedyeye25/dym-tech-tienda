@@ -42,7 +42,7 @@ export async function applyInventory(rows: InventoryRow[], fileName: string, pro
   return data as ApplyResult;
 }
 
-export type ProductPatch = Partial<Pick<Product, 'description' | 'brand' | 'specs' | 'images' | 'featured' | 'visible' | 'name_review' | 'previous_name' | 'krece' | 'cashea'>>;
+export type ProductPatch = Partial<Pick<Product, 'description' | 'brand' | 'specs' | 'images' | 'featured' | 'visible' | 'name_review' | 'previous_name' | 'krece' | 'cashea' | 'variant_group' | 'variant_label'>>;
 
 export async function updateProduct(code: string, patch: ProductPatch): Promise<Product> {
   const { data, error } = await supabase.from('products').update(patch).eq('code', code).select('*').single();
@@ -97,4 +97,17 @@ export async function setNewProductsVisible(v: boolean) {
 /** Espacio aproximado usado en Storage, sumando lo registrado en cada producto. */
 export function storageUsed(products: Pick<Product, 'images'>[]): number {
   return products.reduce((t, p) => t + (p.images ?? []).reduce((s, i) => s + (i.bytes || 0), 0), 0);
+}
+
+/** Guarda un grupo de variantes: cada código recibe el grupo y su etiqueta; los que salen del grupo quedan sueltos. */
+export async function saveVariantGroup(group: string, members: { code: string; label: string }[], removed: string[]): Promise<void> {
+  for (const m of members) {
+    const { error } = await supabase.from('products').update({ variant_group: group, variant_label: m.label.trim() }).eq('code', m.code);
+    if (error) throw error;
+  }
+  if (removed.length) {
+    const { error } = await supabase.from('products').update({ variant_group: null, variant_label: '' }).in('code', removed);
+    if (error) throw error;
+  }
+  clearCatalogCache();
 }

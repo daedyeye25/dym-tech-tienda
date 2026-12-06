@@ -16,7 +16,8 @@ export function Placeholder() {
   );
 }
 
-export default function ProductCard({ p }: { p: ProductListItem }) {
+/** variants: cuántas variantes tiene su grupo; con más de una, la tarjeta lleva a escoger. */
+export default function ProductCard({ p, variants = 1 }: { p: ProductListItem; variants?: number }) {
   const [added, setAdded] = useState(false);
   const soldOut = isSoldOut(p.stock);
   const img = p.images?.[0];
@@ -39,9 +40,15 @@ export default function ProductCard({ p }: { p: ProductListItem }) {
         <Prices max={p.price_max} offer={p.price_offer} />
         <Stock stock={p.stock} />
         <Financing p={p} />
-        <button className="btn btn-primario btn-chico btn-bloque" onClick={add} disabled={soldOut} aria-live="polite">
-          {soldOut ? 'Agotado' : added ? '✓ Agregado' : 'Agregar'}
-        </button>
+        {variants > 1 ? (
+          <Link to={`/producto/${encodeURIComponent(p.code)}`} className="btn btn-primario btn-chico btn-bloque">
+            Ver {variants} opciones
+          </Link>
+        ) : (
+          <button className="btn btn-primario btn-chico btn-bloque" onClick={add} disabled={soldOut} aria-live="polite">
+            {soldOut ? 'Agotado' : added ? '✓ Agregado' : 'Agregar'}
+          </button>
+        )}
       </div>
     </article>
   );

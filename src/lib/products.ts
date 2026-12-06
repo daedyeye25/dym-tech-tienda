@@ -92,3 +92,14 @@ export async function fetchLive(codes: string[]) {
   if (error) throw error;
   return (data ?? []) as Pick<Product, 'code' | 'name' | 'stock' | 'price_max' | 'price_offer' | 'visible'>[];
 }
+
+/** Variantes publicadas de un grupo (RLS ya deja fuera las ocultas o sin fotos). */
+export async function fetchVariants(group: string) {
+  const { data, error } = await supabase
+    .from('products')
+    .select('code,name,variant_label,stock,images')
+    .eq('variant_group', group)
+    .eq('visible', true);
+  if (error) throw error;
+  return ((data ?? []) as Pick<Product, 'code' | 'name' | 'variant_label' | 'stock' | 'images'>[]).filter((p) => p.images?.length > 0);
+}

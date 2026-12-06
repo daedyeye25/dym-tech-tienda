@@ -55,6 +55,10 @@ create table if not exists public.products (
   -- Financiamiento: el admin marca qué productos se pueden comprar con Krece o Cashea.
   krece           boolean not null default false,
   cashea          boolean not null default false,
+  -- Variantes: productos casi iguales (cambia la capacidad, el color...) comparten
+  -- variant_group y la tienda muestra una sola tarjeta con botones para escoger.
+  variant_group   text,
+  variant_label   text not null default '',
   -- Control de cargas
   in_last_upload  boolean not null default true,    -- false = "no presente en la última carga"
   last_seen_at    timestamptz not null default now(),
@@ -70,6 +74,9 @@ alter table public.products add column if not exists name_review boolean not nul
 alter table public.products add column if not exists previous_name text;
 alter table public.products add column if not exists krece boolean not null default false;
 alter table public.products add column if not exists cashea boolean not null default false;
+alter table public.products add column if not exists variant_group text;
+alter table public.products add column if not exists variant_label text not null default '';
+create index if not exists products_variant_group_idx on public.products (variant_group) where variant_group is not null;
 
 create index if not exists products_category_idx on public.products (category);
 create index if not exists products_visible_idx on public.products (visible);

@@ -8,7 +8,8 @@ import { Placeholder } from '../components/ProductCard';
 import { cart, useCart } from '../lib/cart';
 import { isSoldOut, maxUnits } from '../lib/format';
 import { largeUrl, thumbUrl } from '../lib/images';
-import { fetchProduct } from '../lib/products';
+import { fetchProduct, fetchVariants } from '../lib/products';
+import { byLabel } from '../lib/variants';
 import { fetchRates, type Rates } from '../lib/rates';
 import type { Product } from '../lib/types';
 
@@ -20,6 +21,7 @@ export default function ProductPage() {
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState('');
   const [rates, setRates] = useState<Rates | null>(null);
+  const [variants, setVariants] = useState<Awaited<ReturnType<typeof fetchVariants>>>([]);
   const inCart = useCart().find((i) => i.code === code)?.qty ?? 0;
 
   useEffect(() => {
@@ -27,6 +29,11 @@ export default function ProductPage() {
     setActive(0);
     fetchProduct(code).then(setP).catch((e: Error) => setError(e.message));
   }, [code]);
+
+  useEffect(() => {
+    setVariants([]);
+    if (p?.variant_group) fetchVariants(p.variant_group).then((v) => setVariants(v.sort(byLabel))).catch(() => setVariants([]));
+  }, [p?.variant_group]);
 
   useEffect(() => {
     if (p?.krece || p?.cashea) fetchRates().then(setRates).catch(() => setRates(null));
@@ -89,6 +96,25 @@ export default function ProductPage() {
           <div className="caja-precios">
             <Prices max={p.price_max} offer={p.price_offer} />
           </div>
+          {variants.length > 1 && (
+            <div className="variantes" role="group" aria-label="Escoge una opción">
+              <span className="small muted">Escoge una opción:</span>
+              <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                {variants.map((v) => (
+                  <Link
+                    key={v.code}
+                    to={`/producto/${encodeURIComponent(v.code)}`}
+                    replace
+                    className={`pastilla variante${v.code === p.code ? ' activa' : ''}${isSoldOut(v.stock) ? ' variante-agotada' : ''}`}
+                    aria-current={v.code === p.code ? 'true' : undefined}
+                    title={isSoldOut(v.stock) ? 'Agotado' : undefined}
+                  >
+                    {v.variant_label || v.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
           <Stock stock={p.stock} />
           {soldOut && <Financing p={p} large />}
           {!soldOut && (

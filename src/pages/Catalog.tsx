@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
+import { groupSizes, onePerGroup } from '../lib/variants';
 import { PAGE_SIZE } from '../config';
 import { isSoldOut } from '../lib/format';
 import { matches, parseQuery, relevance } from '../lib/search';
@@ -47,6 +48,7 @@ export default function Catalog() {
   }, [q, cat, orden, ocultarAgotados]);
 
   const categories = useMemo(() => categoriesOf(data ?? []), [data]);
+  const sizes = useMemo(() => groupSizes(data ?? []), [data]);
 
   const results = useMemo(() => {
     let list = data ?? [];
@@ -58,11 +60,14 @@ export default function Catalog() {
     // Disponibles primero; al buscar con el orden por defecto, los más relevantes
     // (p. ej. la categoría Teléfonos al buscar "celular") van antes.
     const rel = q && orden === 'nombre' ? new Map(list.map((p) => [p.code, relevance(p, query)])) : null;
-    return [...list].sort(
-      (a, b) =>
-        Number(isSoldOut(a.stock)) - Number(isSoldOut(b.stock)) ||
-        (rel ? rel.get(b.code)! - rel.get(a.code)! : 0) ||
-        SORTS[orden].fn(a, b),
+    // Variantes: una sola tarjeta por grupo (la primera según este orden).
+    return onePerGroup(
+      [...list].sort(
+        (a, b) =>
+          Number(isSoldOut(a.stock)) - Number(isSoldOut(b.stock)) ||
+          (rel ? rel.get(b.code)! - rel.get(a.code)! : 0) ||
+          SORTS[orden].fn(a, b),
+      ),
     );
   }, [data, cat, q, orden, ocultarAgotados]);
 
@@ -112,7 +117,7 @@ export default function Catalog() {
         </p>
       )}
 
-      <div className="grilla">{results.slice(0, shown).map((p) => <ProductCard key={p.code} p={p} />)}</div>
+      <div className="grilla">{results.slice(0, shown).map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
 
       {shown < results.length && (
         <div ref={sentinel} style={{ textAlign: 'center', padding: 20 }}>

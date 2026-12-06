@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
+import { groupSizes, onePerGroup } from '../lib/variants';
 import { isSoldOut } from '../lib/format';
 import { categoriesOf, useCatalog } from '../lib/useCatalog';
 
@@ -9,15 +10,14 @@ export default function Home() {
   const [q, setQ] = useState('');
   const navigate = useNavigate();
 
-  const { featured, offers, categories } = useMemo(() => {
+  const { featured, offers, categories, sizes } = useMemo(() => {
     const list = data ?? [];
     const available = list.filter((p) => !isSoldOut(p.stock));
-    const featured = available.filter((p) => p.featured).slice(0, 8);
+    const featured = onePerGroup(available.filter((p) => p.featured)).slice(0, 8);
     const offers = available
       .filter((p) => p.price_max && p.price_offer && Number(p.price_offer) < Number(p.price_max))
-      .sort((a, b) => Number(b.price_max) - Number(b.price_offer) - (Number(a.price_max) - Number(a.price_offer)))
-      .slice(0, 8);
-    return { featured, offers, categories: categoriesOf(list) };
+      .sort((a, b) => Number(b.price_max) - Number(b.price_offer) - (Number(a.price_max) - Number(a.price_offer)));
+    return { featured, offers: onePerGroup(offers).slice(0, 8), categories: categoriesOf(list), sizes: groupSizes(list) };
   }, [data]);
 
   function search(e: FormEvent) {
@@ -62,7 +62,7 @@ export default function Home() {
               <h2 id="t-dest">Destacados</h2>
               <Link to="/catalogo">Ver todo</Link>
             </div>
-            <div className="grilla">{featured.map((p) => <ProductCard key={p.code} p={p} />)}</div>
+            <div className="grilla">{featured.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
           </section>
         )}
 
@@ -72,7 +72,7 @@ export default function Home() {
               <h2 id="t-of">Ofertas en divisa / USDT</h2>
               <Link to="/catalogo?orden=ahorro">Ver más</Link>
             </div>
-            <div className="grilla">{offers.map((p) => <ProductCard key={p.code} p={p} />)}</div>
+            <div className="grilla">{offers.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
           </section>
         )}
 

@@ -27,12 +27,14 @@ export interface Product {
   previous_name: string | null;
   krece: boolean; // se puede comprar con Krece
   cashea: boolean; // se puede comprar con Cashea
+  variant_group: string | null; // productos con el mismo grupo son variantes entre sí
+  variant_label: string; // texto del botón de la variante, p. ej. "32GB"
   in_last_upload: boolean;
   updated_at: string;
 }
 
 /** Columnas que necesita el catálogo (sin descripción ni specs para pesar menos). */
 export const LIST_COLUMNS =
-  'code,name,category,stock,price_max,price_offer,brand,images,featured,visible,name_review,krece,cashea,in_last_upload,updated_at' as const;
+  'code,name,category,stock,price_max,price_offer,brand,images,featured,visible,name_review,krece,cashea,variant_group,variant_label,in_last_upload,updated_at' as const;
 
 export type ProductListItem = Omit<Product, 'description' | 'specs' | 'previous_name'>;
