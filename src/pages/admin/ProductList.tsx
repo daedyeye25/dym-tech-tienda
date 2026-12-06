@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { fetchAllProducts, setFinancingBulk, storageUsed } from '../../lib/admin';
+import { fetchAllProducts, storageUsed } from '../../lib/admin';
 import { isSoldOut, usd } from '../../lib/format';
 import { matches, parseQuery } from '../../lib/search';
 import { STORAGE_LIMIT_BYTES, thumbUrl } from '../../lib/images';
@@ -69,9 +69,6 @@ export default function ProductList() {
   const cat = params.get('cat') ?? '';
   const filtro = FILTERS[params.get('filtro') ?? ''] ? (params.get('filtro') as string) : 'todos';
   const [shown, setShown] = useState(PAGE);
-  const [bulk, setBulk] = useState<{ key: 'krece' | 'cashea'; on: boolean } | null>(null);
-  const [bulkMsg, setBulkMsg] = useState('');
-  const [bulkBusy, setBulkBusy] = useState(false);
 
   useEffect(() => {
     fetchAllProducts().then(setAll).catch((e: Error) => setError(e.message));
@@ -96,23 +93,7 @@ export default function ProductList() {
     return l;
   }, [all, filtro, cat, q]);
 
-  async function applyBulk() {
-    if (!bulk || !all) return;
-    const codes = list.map((p) => p.code);
-    setBulkBusy(true);
-    setBulkMsg('');
-    try {
-      await setFinancingBulk(codes, { [bulk.key]: bulk.on });
-      const set = new Set(codes);
-      setAll(all.map((p) => (set.has(p.code) ? { ...p, [bulk.key]: bulk.on } : p)));
-      setBulkMsg(`Listo: ${bulk.key === 'krece' ? 'Krece' : 'Cashea'} ${bulk.on ? 'activado' : 'quitado'} en ${codes.length} productos.`);
-    } catch (e) {
-      setBulkMsg(`Error: ${(e as Error).message}`);
-    } finally {
-      setBulkBusy(false);
-      setBulk(null);
-    }
-  }
+
 
   const used = all ? storageUsed(all) : 0;
   const pct = Math.min(100, (used / STORAGE_LIMIT_BYTES) * 100);
@@ -159,26 +140,6 @@ export default function ProductList() {
         </select>
       </div>
 
-      {all && list.length > 0 && (
-        <div className="stack" style={{ gap: 8 }}>
-          <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-            <span className="small muted">Krece / Cashea para los {list.length} productos de esta lista:</span>
-            {(['krece', 'cashea'] as const).map((k) => [true, false].map((on) => (
-              <button key={k + on} className="btn btn-secundario btn-chico" disabled={bulkBusy} onClick={() => { setBulk({ key: k, on }); setBulkMsg(''); }}>
-                {on ? 'Activar' : 'Quitar'} {k === 'krece' ? 'Krece' : 'Cashea'}
-              </button>
-            )))}
-          </div>
-          {bulk && (
-            <p className="aviso">
-              ¿{bulk.on ? 'Activar' : 'Quitar'} {bulk.key === 'krece' ? 'Krece' : 'Cashea'} en {list.length} productos?{' '}
-              <button className="btn btn-primario btn-chico" onClick={applyBulk} disabled={bulkBusy}>{bulkBusy ? 'Guardando…' : 'Sí, aplicar'}</button>{' '}
-              <button className="btn btn-secundario btn-chico" onClick={() => setBulk(null)} disabled={bulkBusy}>Cancelar</button>
-            </p>
-          )}
-          {bulkMsg && <p className={`aviso ${bulkMsg.startsWith('Error') ? 'aviso-error' : 'aviso-ok'}`} role="status">{bulkMsg}</p>}
-        </div>
-      )}
       {!all && !error && <p className="cargando">Cargando…</p>}
       {all && <p className="small muted">{list.length} productos</p>}
       <div className="tabla-wrap">
