@@ -116,6 +116,12 @@ export default function ProductPage() {
             </div>
           )}
           <Stock stock={p.stock} />
+          {!soldOut && inCart > 0 && (
+            <p className="aviso aviso-ok" style={{ margin: 0 }}>
+              Ya tienes {inCart} en el <Link to="/carrito">carrito</Link>.{' '}
+              {available > 0 ? `Puedes agregar ${available === 1 ? '1 más' : `hasta ${available} más`}.` : 'Ya tienes todas las unidades disponibles.'}
+            </p>
+          )}
           {soldOut && <Financing p={p} large />}
           {!soldOut && (
             <div className="row">
