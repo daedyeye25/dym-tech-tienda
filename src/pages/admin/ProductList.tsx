@@ -5,6 +5,45 @@ import { isSoldOut, usd } from '../../lib/format';
 import { matches, parseQuery } from '../../lib/search';
 import { STORAGE_LIMIT_BYTES, thumbUrl } from '../../lib/images';
 import type { Product } from '../../lib/types';
+import { clearRatesCache, fetchRates, setFinancingEnabled } from '../../lib/rates';
+
+/** Interruptores generales: apagan Krece o Cashea en toda la tienda y guardan lo marcado en cada producto. */
+function FinancingSwitches() {
+  const [on, setOn] = useState<{ krece_on: boolean; cashea_on: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    clearRatesCache();
+    fetchRates().then((r) => setOn({ krece_on: r.krece_on, cashea_on: r.cashea_on })).catch((e: Error) => setErr(e.message));
+  }, []);
+  async function toggle(k: 'krece_on' | 'cashea_on') {
+    if (!on) return;
+    setBusy(true);
+    setErr('');
+    try {
+      await setFinancingEnabled({ [k]: !on[k] });
+      setOn({ ...on, [k]: !on[k] });
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+    setBusy(false);
+  }
+  if (!on) return err ? <p className="aviso aviso-error">{err}</p> : null;
+  return (
+    <div className="stack caja-precios" style={{ gap: 8 }}>
+      <b>Krece y Cashea en la tienda</b>
+      <span className="small muted">Desactivar los oculta en toda la tienda sin borrar qué productos los aceptan. Al activarlos de nuevo vuelven solos en los mismos productos.</span>
+      <div className="row" style={{ gap: 8 }}>
+        {(['krece_on', 'cashea_on'] as const).map((k) => (
+          <button key={k} type="button" className={`pastilla${on[k] ? ' activa' : ''}`} aria-pressed={on[k]} disabled={busy} onClick={() => toggle(k)}>
+            {k === 'krece_on' ? 'Krece' : 'Cashea'}: {on[k] ? 'activo' : 'desactivado'}
+          </button>
+        ))}
+      </div>
+      {err && <p className="aviso aviso-error">{err}</p>}
+    </div>
+  );
+}
 
 const FILTERS: Record<string, { label: string; fn: (p: Product) => boolean }> = {
   todos: { label: 'Todos', fn: () => true },
@@ -106,6 +145,8 @@ export default function ProductList() {
         </p>
       )}
       {pct > 80 && <p className="aviso aviso-error">El espacio de imágenes está por encima del 80 %. Considera borrar imágenes de productos que ya no vendes.</p>}
+
+      <FinancingSwitches />
 
       <div className="filtros">
         <input className="input buscar" type="search" placeholder="Buscar por nombre, código o marca…" aria-label="Buscar" value={q} onChange={(e) => setParam('q', e.target.value)} />

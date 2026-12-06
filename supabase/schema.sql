@@ -137,6 +137,9 @@ create table if not exists public.rates (
 );
 alter table public.rates add column if not exists tasa_bcv numeric(14, 4) check (tasa_bcv > 0);
 alter table public.rates add column if not exists tasa_bcv_at timestamptz;
+-- Interruptores generales: apagan Krece o Cashea en toda la tienda sin borrar lo marcado en cada producto.
+alter table public.rates add column if not exists krece_on boolean not null default true;
+alter table public.rates add column if not exists cashea_on boolean not null default true;
 insert into public.rates (id) values (true) on conflict do nothing;
 
 -- updated_at = última vez que el admin cambió USDT o BCV (la Tasa BCV tiene tasa_bcv_at).
@@ -171,7 +174,7 @@ revoke all on public.admins, public.products, public.upload_log, public.settings
 grant select on public.products to anon;
 grant select on public.rates to anon, authenticated;
 revoke update on public.rates from authenticated;
-grant update (usdt, bcv) on public.rates to authenticated; -- la Tasa BCV es informativa: nadie la edita a mano
+grant update (usdt, bcv, krece_on, cashea_on) on public.rates to authenticated; -- la Tasa BCV es informativa: nadie la edita a mano
 grant select, insert, update, delete on public.products to authenticated;
 grant select, insert on public.upload_log to authenticated;
 grant select, update on public.settings to authenticated;
