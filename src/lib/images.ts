@@ -71,16 +71,16 @@ export async function compressImage(file: Blob): Promise<CompressedImage> {
   }
 }
 
-/** Banners de la portada: imagen ancha para computador (1600 px) o para celular (800 px). */
+/** Banners de la portada: imagen ancha para computador (1920 px) o para celular (800 px). */
 export const BANNER_SIZES = {
-  desktop: { width: 1600, height: 470, label: '1600 × 470 px' },
+  desktop: { width: 1920, height: 450, label: '1920 × 450 px' },
   mobile: { width: 800, height: 500, label: '800 × 500 px' },
 } as const;
 
 export async function compressBanner(file: Blob, kind: 'desktop' | 'mobile'): Promise<CompressedImage> {
   const bmp = await loadBitmap(file);
   try {
-    const big = kind === 'desktop' ? { size: BANNER_SIZES.desktop.width, maxBytes: 260 * 1024 } : { size: BANNER_SIZES.mobile.width, maxBytes: 130 * 1024 };
+    const big = kind === 'desktop' ? { size: BANNER_SIZES.desktop.width, maxBytes: 300 * 1024 } : { size: BANNER_SIZES.mobile.width, maxBytes: 130 * 1024 };
     const [thumb, large] = await Promise.all([renderWebp(bmp, THUMB.size, THUMB.maxBytes), renderWebp(bmp, big.size, big.maxBytes)]);
     return { thumb, large };
   } finally {

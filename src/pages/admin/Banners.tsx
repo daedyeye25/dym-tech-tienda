@@ -205,7 +205,7 @@ export default function Banners() {
             <div className="stack">
               <div className="guia-tamano">
                 <b>Tamaño sugerido</b>
-                <span>🖥️ Computador: <b>{BANNER_SIZES.desktop.label}</b> (horizontal, formato ancho). Deja lo importante en el centro, porque en pantallas más angostas se recortan los lados.</span>
+                <span>🖥️ Computador: <b>{BANNER_SIZES.desktop.label}</b> (horizontal, formato ancho). El banner ocupa todo el ancho de la pantalla. Deja lo importante en el centro, porque en pantallas más angostas se recortan los lados.</span>
                 <span>📱 Celular (opcional): <b>{BANNER_SIZES.mobile.label}</b>. Si no la subes, en el celular se usa la del computador recortada.</span>
                 <span className="muted">Formatos JPG, PNG o WebP. La tienda la comprime sola para que cargue rápido.</span>
               </div>

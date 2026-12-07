@@ -499,7 +499,7 @@ h1, h2 { letter-spacing: 0.03em; }
 /* La barra de mensajes no es interactiva: tocarla o pasar el mouse no la detiene ni selecciona el texto. */
 .barra-aviso { pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 
-/* Banner de solo imagen: la foto ocupa todo el espacio (tamaño sugerido 1600 × 470 px) */
+/* Banner de solo imagen: la foto ocupa todo el espacio (tamaño sugerido 1920 × 450 px) */
 .banner.banner-imagen { display: block; padding: 0; background: var(--superficie-2); }
 .banner-imagen picture, .banner-imagen img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .banner-imagen img { max-width: none; max-height: none; aspect-ratio: auto; background: none; border-radius: 0; box-shadow: none; padding: 0; transform: none; }
@@ -508,3 +508,19 @@ h1, h2 { letter-spacing: 0.03em; }
 .guia-tamano { background: var(--superficie-2); border: 1px dashed var(--borde); border-radius: 10px; padding: 10px 12px; font-size: 0.85rem; display: grid; gap: 4px; }
 .imagen-slot { display: grid; gap: 8px; }
 .imagen-slot img.previa { width: 100%; max-width: 420px; border-radius: 10px; border: 1px solid var(--borde); display: block; }
+
+/* Carrusel a todo el ancho de la pantalla (pedido de Daniel); el contenido queda centrado */
+.carrusel-banners { max-width: none; margin: 0; padding: 0; }
+.carrusel-pista { border-radius: 0; box-shadow: none; }
+.carrusel-cargando::before { border-radius: 0; }
+@media (min-width: 760px) {
+  .banner { height: clamp(300px, 22vw, 440px); padding-inline: max(90px, calc((100% - 1200px) / 2 + 90px)); }
+  .banner-titulo { font-size: clamp(2.1rem, 2.6vw, 3.2rem); }
+  .banner-sub { font-size: clamp(1.05rem, 1.2vw, 1.3rem); max-width: 520px; }
+  .banner-foto img { height: clamp(220px, 17vw, 330px); }
+  .banner.banner-imagen { padding: 0; }
+  .carrusel-cargando { height: clamp(300px, 22vw, 440px); }
+  .carrusel-flecha.izq { left: 24px; }
+  .carrusel-flecha.der { right: 24px; }
+}
+@media (max-width: 759px) { .banner.banner-imagen { padding: 0; } .carrusel-pista { border-radius: 0; } }
