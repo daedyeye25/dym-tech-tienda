@@ -21,14 +21,18 @@ export default function Home() {
   const [q, setQ] = useState('');
   const navigate = useNavigate();
 
-  const { featured, offers, categories, sizes } = useMemo(() => {
+  const { featured, offers, categories, sizes, byCategory } = useMemo(() => {
     const list = data ?? [];
     const available = list.filter((p) => !isSoldOut(p.stock));
     const featured = onePerGroup(available.filter((p) => p.featured)).slice(0, 8);
     const offers = available
       .filter((p) => p.price_max && p.price_offer && Number(p.price_offer) < Number(p.price_max))
       .sort((a, b) => Number(b.price_max) - Number(b.price_offer) - (Number(a.price_max) - Number(a.price_offer)));
-    return { featured, offers: onePerGroup(offers).slice(0, 8), categories: categoriesOf(list), sizes: groupSizes(list) };
+    // Un apartado por categoría: hasta 4 productos con stock (una tarjeta por grupo de variantes).
+    const byCategory = categoriesOf(list)
+      .map((c) => ({ category: c, items: onePerGroup(available.filter((p) => p.category === c)).slice(0, 4) }))
+      .filter((s) => s.items.length > 0);
+    return { featured, offers: onePerGroup(offers).slice(0, 8), categories: categoriesOf(list), sizes: groupSizes(list), byCategory };
   }, [data]);
 
   function search(e: FormEvent) {
@@ -97,6 +101,16 @@ export default function Home() {
             <div className="grilla">{offers.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
           </section>
         )}
+
+        {byCategory.map(({ category, items }, i) => (
+          <section className="seccion" aria-labelledby={`t-c${i}`} key={category}>
+            <div className="seccion-titulo">
+              <h2 id={`t-c${i}`}>{category}</h2>
+              <Link to={`/catalogo?cat=${encodeURIComponent(category)}`}>Ver todo</Link>
+            </div>
+            <div className="grilla">{items.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
+          </section>
+        ))}
 
         {data && data.length === 0 && <p className="aviso">Pronto verás aquí nuestros productos.</p>}
       </div>
