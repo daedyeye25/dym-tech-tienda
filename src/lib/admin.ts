@@ -18,8 +18,11 @@ async function fetchAllPages<T>(columns: string): Promise<T[]> {
   return out;
 }
 
-/** Todos los productos, incluidos los ocultos y sin imagen. */
-export const fetchAllProducts = () => fetchAllPages<Product>('*');
+/** Códigos sin usar: en el Excel se llaman exactamente "LIBRE" y el panel no los muestra (pedido de Daniel). */
+export const isFreeSlot = (p: { name: string }) => p.name.trim() === 'LIBRE';
+
+/** Todos los productos, incluidos los ocultos y sin imagen (menos los códigos "LIBRE"). */
+export const fetchAllProducts = async () => (await fetchAllPages<Product>('*')).filter((p) => !isFreeSlot(p));
 
 export const fetchForPreview = () =>
   fetchAllPages<ExistingProduct>('code,name,category,stock,price_max,price_offer,in_last_upload,images');
