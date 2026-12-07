@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Marquee } from '../../components/AnnouncementBar';
 import { clearRatesCache, fetchRates, saveAvisos } from '../../lib/rates';
 
 const MAX = 12;
 const LARGO = 120;
-const VELOCIDADES = [2, 3, 4, 5, 6, 8, 10, 15];
+const VELOCIDADES: [number, string][] = [[2, 'Muy rápida'], [3, 'Rápida'], [4, 'Normal'], [6, 'Lenta'], [10, 'Muy lenta']];
 
 /** Mensajes de la barra superior de la tienda: agregar, editar, ordenar, borrar y velocidad. */
 export default function Announcements() {
@@ -12,7 +13,6 @@ export default function Announcements() {
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [preview, setPreview] = useState(0);
 
   useEffect(() => {
     clearRatesCache();
@@ -28,12 +28,6 @@ export default function Announcements() {
   const clean = (items ?? []).map((a) => a.trim()).filter(Boolean);
   const changed = items !== null && JSON.stringify([clean, segundos]) !== saved;
 
-  // Vista previa con la velocidad elegida.
-  useEffect(() => {
-    if (clean.length < 2) return setPreview(0);
-    const t = setInterval(() => setPreview((n) => (n + 1) % clean.length), segundos * 1000);
-    return () => clearInterval(t);
-  }, [clean.length, segundos]);
 
   function set(i: number, v: string) {
     setItems((l) => l && l.map((x, j) => (j === i ? v : x)));
@@ -70,13 +64,11 @@ export default function Announcements() {
   return (
     <>
       <h2>Mensajes de la barra superior</h2>
-      <p className="small muted">Van pasando uno tras otro en la franja de arriba de la tienda. En el celular se ven mejor los mensajes cortos (unas 40 letras). Puedes usar emojis.</p>
+      <p className="small muted">Corren de derecha a izquierda, uno detrás de otro, en la franja fija de arriba de la tienda. Puedes usar emojis.</p>
       {items && (
         <div className="stack caja-precios">
-          <div className="barra-aviso vista-previa" aria-hidden="true">
-            <div className="barra-aviso-marco">
-              <p key={preview} className={`barra-aviso-texto${clean.length > 1 ? ' entra' : ''}`}>{clean[preview % Math.max(1, clean.length)] ?? 'Sin mensajes: la barra no se muestra'}</p>
-            </div>
+          <div className="barra-aviso vista-previa">
+            {clean.length ? <Marquee items={clean} segundos={segundos} /> : <p className="barra-aviso-vacia">Sin mensajes: la barra no se muestra</p>}
           </div>
           {items.map((a, i) => (
             <div className="aviso-fila" key={i}>
@@ -91,9 +83,10 @@ export default function Announcements() {
             + Agregar mensaje
           </button>
           <div className="campo">
-            <label htmlFor="velocidad">Velocidad: cada mensaje se ve</label>
+            <label htmlFor="velocidad">Velocidad del texto</label>
             <select id="velocidad" className="input" style={{ maxWidth: 240 }} value={segundos} onChange={(e) => setSegundos(Number(e.target.value))}>
-              {VELOCIDADES.map((s) => <option key={s} value={s}>{s} segundos{s === 4 ? ' (normal)' : s <= 3 ? ' (rápido)' : s >= 8 ? ' (lento)' : ''}</option>)}
+              {!VELOCIDADES.some(([v]) => v === segundos) && <option value={segundos}>Personalizada</option>}
+              {VELOCIDADES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </select>
           </div>
           <button type="button" className="btn btn-primario" style={{ justifySelf: 'start' }} disabled={busy || !changed} onClick={save}>

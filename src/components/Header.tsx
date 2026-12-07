@@ -22,8 +22,8 @@ export default function Header() {
 
   return (
     <>
-      <AnnouncementBar />
       <header className="header">
+        <AnnouncementBar />
         <div className="contenedor header-inner">
           <Link to="/" className="header-logo" aria-label="DYM TECH, ir al inicio">
             <img src="./logo-horizontal.png" alt="DYM TECH" width="135" height="40" />

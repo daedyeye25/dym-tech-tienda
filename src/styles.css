@@ -420,17 +420,21 @@ h1, h2 { letter-spacing: 0.03em; }
 }
 @media (min-width: 1180px) { .catalogo-resultados .grilla { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
-/* Barra superior con mensajes que rotan (pedido de Daniel) */
-.barra-aviso { overflow: hidden; }
-.barra-aviso-marco { height: 1.3em; display: grid; place-items: center; }
-.barra-aviso-texto { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.barra-aviso-texto.entra { animation: aviso-entra 0.5s ease-out; }
-@keyframes aviso-entra { from { transform: translateY(110%); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .barra-aviso-texto.entra { animation: none; } }
+/* Barra superior fija con texto que corre hacia la izquierda (pedido de Daniel) */
+.barra-aviso { overflow: hidden; padding: 7px 0; }
+.marquesina { overflow: hidden; width: 100%; }
+.marquesina-pista { display: flex; width: max-content; }
+.marquesina-pista.corre { animation: marquesina var(--marquesina-duracion) linear infinite; }
+.barra-aviso:hover .marquesina-pista { animation-play-state: paused; }
+.marquesina-grupo { display: flex; flex: none; }
+.marquesina-item { flex: none; white-space: nowrap; padding-right: 9rem; }
+@keyframes marquesina { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--marquesina-ancho))); } }
+@media (prefers-reduced-motion: reduce) { .marquesina-pista.corre { animation: none; } }
+@media (max-width: 639px) { .marquesina-item { padding-right: 5rem; } }
+.barra-aviso-vacia { margin: 0; text-align: center; }
 .vista-previa { border-radius: 8px; }
 .aviso-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 6px; align-items: center; }
 .aviso-num { font-weight: 800; color: var(--texto-2); font-size: 0.8rem; width: 18px; text-align: right; }
-@media (max-width: 639px) {
-  .barra-aviso-marco { height: 2.6em; }
-  .barra-aviso-texto { white-space: normal; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; }
-}
+/* La cabecera fija ahora incluye la barra de mensajes: lo pegajoso de abajo baja un poco. */
+@media (min-width: 860px) { .resumen { top: 170px; } }
+@media (min-width: 960px) { .panel-filtros { top: 170px; max-height: calc(100vh - 186px); } }
