@@ -7,6 +7,8 @@ import { PAGE_SIZE } from '../config';
 import { isSoldOut } from '../lib/format';
 import { matches, parseQuery, relevance } from '../lib/search';
 import { categoriesOf, useCatalog } from '../lib/useCatalog';
+import { brandCounts, brandOf, filterPrice, inPriceRange, knownBrands, parsePrice } from '../lib/filters';
+import { activeFinancing, useRates } from '../lib/rates';
 import type { ProductListItem } from '../lib/types';
 
 const SORTS: Record<string, { label: string; fn: (a: ProductListItem, b: ProductListItem) => number }> = {
@@ -26,12 +28,26 @@ export default function Catalog() {
   const cat = params.get('cat') ?? '';
   const orden = SORTS[params.get('orden') ?? ''] ? (params.get('orden') as string) : 'nombre';
   const ocultarAgotados = params.get('agotados') === 'no';
+  const marcas = useMemo(() => (params.get('marca') ?? '').split(',').filter(Boolean), [params]);
+  const pmin = parsePrice(params.get('pmin'));
+  const pmax = parsePrice(params.get('pmax'));
+  const soloKrece = params.get('krece') === '1';
+  const soloCashea = params.get('cashea') === '1';
+  const rates = useRates();
+  const [panel, setPanel] = useState(false);
+  const [verTodas, setVerTodas] = useState(false);
+  const [minInput, setMinInput] = useState(params.get('pmin') ?? '');
+  const [maxInput, setMaxInput] = useState(params.get('pmax') ?? '');
   const [qInput, setQInput] = useState(q);
   const [shown, setShown] = useState(PAGE_SIZE);
   const sentinel = useRef<HTMLDivElement>(null);
 
+  // Parámetros actuales leídos de la dirección (no de un render viejo), para que
+  // un cambio con espera no borre otro que el cliente hizo mientras tanto.
+  const currentParams = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+
   function setParam(key: string, value: string) {
-    const next = new URLSearchParams(params);
+    const next = currentParams();
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
@@ -44,20 +60,86 @@ export default function Catalog() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qInput]);
 
+  // Precio: se aplica cuando el cliente deja de escribir.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const now = currentParams();
+      const next = currentParams();
+      for (const [k, v] of [['pmin', minInput], ['pmax', maxInput]] as const) {
+        const n = parsePrice(v.trim());
+        if (n === null) next.delete(k);
+        else next.set(k, String(n));
+      }
+      if (next.toString() !== now.toString()) setParams(next, { replace: true });
+    }, 500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [minInput, maxInput]);
+
+  // Al cambiar de categoría, las marcas elegidas de la anterior ya no aplican.
+  const prevCat = useRef(cat);
+  useEffect(() => {
+    if (prevCat.current === cat) return;
+    prevCat.current = cat;
+    setVerTodas(false);
+    if (currentParams().get('marca')) setParam('marca', '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cat]);
+
   useEffect(() => {
     setShown(PAGE_SIZE);
-  }, [q, cat, orden, ocultarAgotados]);
+  }, [q, cat, orden, ocultarAgotados, marcas, pmin, pmax, soloKrece, soloCashea]);
 
   const categories = useMemo(() => categoriesOf(data ?? []), [data]);
   const sizes = useMemo(() => groupSizes(data ?? []), [data]);
 
-  const results = useMemo(() => {
+  const known = useMemo(() => knownBrands(data ?? []), [data]);
+
+  // Categoría y búsqueda: definen qué marcas y precios se ofrecen en el panel.
+  const base = useMemo(() => {
     let list = data ?? [];
     if (cat) list = list.filter((p) => p.category === cat);
-    if (ocultarAgotados) list = list.filter((p) => !isSoldOut(p.stock));
     const query = q ? parseQuery(q) : [];
     // Busca también en la categoría y entiende sinónimos (celular = teléfono).
     if (q) list = list.filter((p) => matches(p, query));
+    return list;
+  }, [data, cat, q]);
+
+  // Todos los filtros del panel menos la marca (para contar cuántos hay de cada marca).
+  const sinMarca = useMemo(
+    () =>
+      base.filter((p) => {
+        if (ocultarAgotados && isSoldOut(p.stock)) return false;
+        if (!inPriceRange(p, pmin, pmax)) return false;
+        const f = activeFinancing(p, rates);
+        if (soloKrece && !f.krece) return false;
+        if (soloCashea && !f.cashea) return false;
+        return true;
+      }),
+    [base, ocultarAgotados, pmin, pmax, soloKrece, soloCashea, rates],
+  );
+
+  const brands = useMemo(() => {
+    const counts = brandCounts(sinMarca, known);
+    // Una marca elegida sigue en la lista aunque otro filtro la deje en 0.
+    for (const m of marcas) if (!counts.some(([b]) => b === m)) counts.push([m, 0]);
+    return counts;
+  }, [sinMarca, known, marcas]);
+
+  const priceSpan = useMemo(() => {
+    const v = base.map(filterPrice).filter((n) => !Number.isNaN(n));
+    return v.length ? [Math.floor(Math.min(...v)), Math.ceil(Math.max(...v))] : null;
+  }, [base]);
+
+  const financiamiento = useMemo(() => {
+    const f = base.map((p) => activeFinancing(p, rates));
+    return { krece: f.some((x) => x.krece), cashea: f.some((x) => x.cashea) };
+  }, [base, rates]);
+
+  const results = useMemo(() => {
+    let list = sinMarca;
+    if (marcas.length) list = list.filter((p) => marcas.includes(brandOf(p, known)));
+    const query = q ? parseQuery(q) : [];
     // Disponibles primero; al buscar con el orden por defecto, los más relevantes
     // (p. ej. la categoría Teléfonos al buscar "celular") van antes.
     const rel = q && orden === 'nombre' ? new Map(list.map((p) => [p.code, relevance(p, query)])) : null;
@@ -70,7 +152,21 @@ export default function Catalog() {
           SORTS[orden].fn(a, b),
       ),
     );
-  }, [data, cat, q, orden, ocultarAgotados]);
+  }, [sinMarca, marcas, known, q, orden]);
+
+  const activos = marcas.length + Number(pmin !== null || pmax !== null) + Number(ocultarAgotados) + Number(soloKrece) + Number(soloCashea);
+
+  function toggleMarca(m: string) {
+    setParam('marca', (marcas.includes(m) ? marcas.filter((x) => x !== m) : [...marcas, m]).join(','));
+  }
+
+  function limpiar() {
+    const next = currentParams();
+    for (const k of ['marca', 'pmin', 'pmax', 'agotados', 'krece', 'cashea']) next.delete(k);
+    setParams(next, { replace: true });
+    setMinInput('');
+    setMaxInput('');
+  }
 
   // Estadísticas: se registra lo que el cliente buscó cuando deja de escribir.
   useEffect(() => {
@@ -111,11 +207,82 @@ export default function Catalog() {
             {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
           </select>
         </div>
-        <label className="check">
-          <input type="checkbox" checked={ocultarAgotados} onChange={(e) => setParam('agotados', e.target.checked ? 'no' : '')} />
-          Ocultar agotados
-        </label>
+        <button type="button" className="btn btn-secundario boton-filtros" aria-expanded={panel} aria-controls="panel-filtros" onClick={() => setPanel((v) => !v)}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+          Filtrar{activos > 0 && <span className="filtros-n">{activos}</span>}
+        </button>
       </div>
+
+      <div className="catalogo-layout">
+      <aside id="panel-filtros" className={`panel-filtros${panel ? ' abierto' : ''}`} aria-label="Filtros">
+        <div className="panel-filtros-cab">
+          <b>Filtrar</b>
+          {activos > 0 && <button type="button" className="enlace" onClick={limpiar}>Quitar filtros</button>}
+        </div>
+
+        <fieldset className="filtro">
+          <legend>Precio (transferencia)</legend>
+          <div className="filtro-precio">
+            <label>
+              <span className="visually-hidden">Desde</span>
+              <input className="input" inputMode="decimal" placeholder={priceSpan ? 'Mín $' + priceSpan[0] : 'Mínimo'} value={minInput} onChange={(e) => setMinInput(e.target.value)} />
+            </label>
+            <span aria-hidden="true">–</span>
+            <label>
+              <span className="visually-hidden">Hasta</span>
+              <input className="input" inputMode="decimal" placeholder={priceSpan ? 'Máx $' + priceSpan[1] : 'Máximo'} value={maxInput} onChange={(e) => setMaxInput(e.target.value)} />
+            </label>
+          </div>
+        </fieldset>
+
+        {brands.length > 0 && (
+          <fieldset className="filtro">
+            <legend>Marca</legend>
+            {(verTodas ? brands : brands.slice(0, 8)).map(([b, n]) => (
+              <label className="check filtro-opcion" key={b}>
+                <input type="checkbox" checked={marcas.includes(b)} onChange={() => toggleMarca(b)} />
+                <span>{b}</span>
+                <span className="filtro-cuenta">{n}</span>
+              </label>
+            ))}
+            {brands.length > 8 && (
+              <button type="button" className="enlace" onClick={() => setVerTodas((v) => !v)}>{verTodas ? 'Ver menos' : `Ver las ${brands.length} marcas`}</button>
+            )}
+          </fieldset>
+        )}
+
+        {(financiamiento.krece || financiamiento.cashea || soloKrece || soloCashea) && (
+          <fieldset className="filtro">
+            <legend>Pago a cuotas</legend>
+            {(financiamiento.krece || soloKrece) && (
+              <label className="check filtro-opcion">
+                <input type="checkbox" checked={soloKrece} onChange={(e) => setParam('krece', e.target.checked ? '1' : '')} />
+                <span>Acepta Krece</span>
+              </label>
+            )}
+            {(financiamiento.cashea || soloCashea) && (
+              <label className="check filtro-opcion">
+                <input type="checkbox" checked={soloCashea} onChange={(e) => setParam('cashea', e.target.checked ? '1' : '')} />
+                <span>Acepta Cashea</span>
+              </label>
+            )}
+          </fieldset>
+        )}
+
+        <fieldset className="filtro">
+          <legend>Disponibilidad</legend>
+          <label className="check filtro-opcion">
+            <input type="checkbox" checked={ocultarAgotados} onChange={(e) => setParam('agotados', e.target.checked ? 'no' : '')} />
+            <span>Ocultar agotados</span>
+          </label>
+        </fieldset>
+
+        <button type="button" className="btn btn-primario btn-bloque cerrar-panel" onClick={() => setPanel(false)}>
+          Ver {results.length === 1 ? '1 producto' : `${results.length} productos`}
+        </button>
+      </aside>
+
+      <div className="catalogo-resultados">
 
       {error && <p className="aviso aviso-error">{error}</p>}
       {loading && <p className="cargando">Cargando productos…</p>}
@@ -132,7 +299,14 @@ export default function Catalog() {
           <button className="btn btn-secundario" onClick={() => setShown((s) => s + PAGE_SIZE)}>Ver más productos</button>
         </div>
       )}
-      {data && results.length === 0 && <p className="aviso">No encontramos productos con esos filtros.</p>}
+      {data && results.length === 0 && (
+        <p className="aviso">
+          No encontramos productos con esos filtros.{' '}
+          {activos > 0 && <button type="button" className="enlace" onClick={limpiar}>Quitar filtros</button>}
+        </p>
+      )}
+      </div>
+      </div>
     </div>
   );
 }
