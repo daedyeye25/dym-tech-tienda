@@ -30,6 +30,18 @@ export function shareText(p: ShareProduct): string {
 /** Abre WhatsApp para elegir a quién enviárselo (sin número: la persona escoge el chat). */
 export const shareLink = (p: ShareProduct) => `${WA}?text=${encodeURIComponent(shareText(p))}`;
 
+/** Enlace de una categoría completa (sin filtros ni búsqueda). */
+export const categoryUrl = (cat: string) =>
+  `${window.location.origin}${window.location.pathname}#/catalogo?cat=${encodeURIComponent(cat)}`;
+
+/** Compartir por WhatsApp una categoría completa. */
+export function categoryShareLink(cat: string, count?: number): string {
+  const lines = [`🛍️ *${cat}* en ${STORE.name}`];
+  if (count) lines.push(count === 1 ? '1 producto disponible' : `${count} productos disponibles`);
+  lines.push('', 'Mira toda la categoría aquí 👇', categoryUrl(cat));
+  return `${WA}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
 /** Conversación con la tienda; si el cliente está viendo un producto, el mensaje lo menciona. */
 export function contactLink(product?: { code: string; name: string } | null): string {
   const text = product

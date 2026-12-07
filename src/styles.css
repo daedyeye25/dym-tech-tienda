@@ -554,3 +554,8 @@ h1, h2 { letter-spacing: 0.03em; }
 /* Variantes con miniatura de su foto */
 .variante { display: inline-flex; align-items: center; gap: 6px; }
 .variante-mini { width: 24px; height: 24px; object-fit: contain; border-radius: 6px; background: var(--blanco); border: 1px solid var(--borde); }
+
+/* Compartir categoría */
+.titulo-categoria { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.titulo-categoria h1 { margin: 0; }
+.btn-chico { padding: 8px 14px; font-size: 0.9rem; }

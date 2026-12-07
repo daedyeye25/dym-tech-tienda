@@ -9,6 +9,8 @@ import { matches, parseQuery, relevance } from '../lib/search';
 import { categoriesOf, useCatalog } from '../lib/useCatalog';
 import { brandCounts, brandOf, filterPrice, inPriceRange, OTRAS, OTRAS_LABEL, parsePrice } from '../lib/filters';
 import { activeFinancing, useRates } from '../lib/rates';
+import { WhatsAppIcon } from '../components/FloatingWhatsApp';
+import { categoryShareLink } from '../lib/share';
 import type { ProductListItem } from '../lib/types';
 
 const SORTS: Record<string, { label: string; fn: (a: ProductListItem, b: ProductListItem) => number }> = {
@@ -186,7 +188,14 @@ export default function Catalog() {
 
   return (
     <div className="contenedor seccion">
-      <h1>{cat || 'Catálogo'}</h1>
+      <div className="titulo-categoria">
+        <h1>{cat || 'Catálogo'}</h1>
+        {cat && (
+          <a className="btn btn-whatsapp btn-chico" href={categoryShareLink(cat, data ? data.filter((p) => p.category === cat).length : undefined)} target="_blank" rel="noopener noreferrer">
+            <WhatsAppIcon size={18} /> Compartir categoría
+          </a>
+        )}
+      </div>
       <div className="filtros">
         <div className="buscar">
           <label htmlFor="buscar" className="visually-hidden">Buscar por nombre o código</label>
