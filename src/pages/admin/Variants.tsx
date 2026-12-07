@@ -191,7 +191,7 @@ export default function Variants() {
             <button type="button" className="btn btn-secundario" disabled={!parseCodes(addCode).length} onClick={addMembers}>Agregar al grupo</button>
           </div>
 
-          <fieldset className="stack" style={{ border: '1px solid var(--azul-3)', borderRadius: 10, padding: 12 }}>
+          <fieldset className="stack" style={{ border: '1px solid var(--borde)', borderRadius: 10, padding: 12 }}>
             <legend className="small"><b>Fotos</b></legend>
             <label className="row small"><input type="radio" checked={form.photoMode === 'nada'} onChange={() => setForm({ ...form, photoMode: 'nada' })} /> Cada uno mantiene sus fotos</label>
             <label className="row small">
@@ -213,7 +213,7 @@ export default function Variants() {
             )}
           </fieldset>
 
-          <fieldset className="stack" style={{ border: '1px solid var(--azul-3)', borderRadius: 10, padding: 12 }}>
+          <fieldset className="stack" style={{ border: '1px solid var(--borde)', borderRadius: 10, padding: 12 }}>
             <legend className="small"><b>Descripción</b></legend>
             <label className="row small"><input type="checkbox" checked={form.sameDescription} onChange={(e) => setForm({ ...form, sameDescription: e.target.checked })} /> Usar la misma descripción para todos</label>
             {form.sameDescription && <textarea className="input" rows={5} maxLength={4000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} aria-label="Descripción para todo el grupo" />}

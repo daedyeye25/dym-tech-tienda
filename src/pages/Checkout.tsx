@@ -135,7 +135,7 @@ export default function Checkout() {
         )}
         <details>
           <summary className="small">Ver el mensaje</summary>
-          <pre className="small" style={{ whiteSpace: 'pre-wrap', background: 'var(--azul-2)', padding: 12, borderRadius: 8 }}>{sent.message}</pre>
+          <pre className="small" style={{ whiteSpace: 'pre-wrap', background: 'var(--superficie-2)', padding: 12, borderRadius: 8 }}>{sent.message}</pre>
         </details>
         <p className="small muted">El stock no se reserva hasta que confirmemos tu pedido por WhatsApp.</p>
         <div className="row">
@@ -235,7 +235,7 @@ export default function Checkout() {
                 <label className="opcion" key={m.id}>
                   <input type="radio" name="payment" checked={f.payment === m.id} onChange={() => set('payment', m.id)} />
                   <span style={{ flex: 1 }}><b>{m.label}</b></span>
-                  <b className="precio-valor" style={{ color: m.price === 'offer' ? 'var(--naranja-2)' : undefined }}>{usd(totalFor(m.price))}</b>
+                  <b className="precio-valor" style={{ color: m.price === 'offer' ? 'var(--naranja-texto)' : undefined }}>{usd(totalFor(m.price))}</b>
                 </label>
               ))}
             </div>

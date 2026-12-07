@@ -66,7 +66,7 @@ export default function SameImage() {
   const done = rows.filter((r) => r.ok && r.status.startsWith('Lista')).length;
 
   return (
-    <section className="stack" style={{ marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--azul-3)' }}>
+    <section className="stack" style={{ marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--borde)' }}>
       <h2>Una foto para varios productos</h2>
       <p className="muted">
         Elige una foto y escribe los códigos que la van a usar, separados por coma, espacio o uno por línea. Se agrega detrás de las fotos que ya tenga cada producto.

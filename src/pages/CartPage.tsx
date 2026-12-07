@@ -88,7 +88,7 @@ export default function CartPage() {
         {items.length > 0 && (
           <aside className="resumen stack" aria-label="Resumen">
             <div className="precio"><span className="precio-label">{PRICE_LABEL.max}</span><b className="precio-valor">{usd(totals.max)}</b></div>
-            <div className="precio"><span className="precio-label">{PRICE_LABEL.offer}</span><b className="precio-valor" style={{ color: 'var(--naranja-2)' }}>{usd(totals.offer)}</b></div>
+            <div className="precio"><span className="precio-label">{PRICE_LABEL.offer}</span><b className="precio-valor" style={{ color: 'var(--naranja-texto)' }}>{usd(totals.offer)}</b></div>
             {items.some((i) => i.consulta) && (
               <p className="small" style={{ margin: 0 }}>
                 {items.filter((i) => i.consulta).length === 1 ? '1 producto agotado va' : `${items.filter((i) => i.consulta).length} productos agotados van`} como consulta y no suma al total.

@@ -5,6 +5,17 @@ import { groupSizes, onePerGroup } from '../lib/variants';
 import { isSoldOut } from '../lib/format';
 import { categoriesOf, useCatalog } from '../lib/useCatalog';
 
+const icon = (d: string) => (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+);
+
+const BENEFITS = [
+  { title: 'Envíos a toda Venezuela', text: 'Por MRW o ZOOM, o retira en tienda', icon: icon('M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01') },
+  { title: 'Paga como prefieras', text: 'Transferencia, divisa o USDT', icon: icon('M3 6h18v12H3zM3 10h18M7 15h3') },
+  { title: 'Compra a cuotas', text: 'Con Krece o Cashea en productos seleccionados', icon: icon('M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6') },
+  { title: 'Atención por WhatsApp', text: 'Te confirmamos tu pedido al instante', icon: icon('M21 12a8 8 0 0 1-11.6 7.1L4 20l1-5A8 8 0 1 1 21 12z') },
+];
+
 export default function Home() {
   const { data, error, loading } = useCatalog();
   const [q, setQ] = useState('');
@@ -28,16 +39,27 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <div className="contenedor">
+        <div className="contenedor hero-inner">
           <h1 className="visually-hidden">DYM TECH, tienda de tecnología en Yaritagua</h1>
           <img src="./logo-horizontal.png" alt="DYM TECH" width="340" height="101" />
           <p className="eslogan">Somos más que tecnología</p>
           <p>Arma tu pedido y envíalo por WhatsApp. Retira en nuestra tienda en Yaritagua o recibe en toda Venezuela.</p>
           <form className="buscador" role="search" onSubmit={search}>
             <label htmlFor="buscar-inicio" className="visually-hidden">Buscar productos</label>
-            <input id="buscar-inicio" className="input" type="search" placeholder="Buscar por nombre o código…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input id="buscar-inicio" className="input" type="search" placeholder="¿Qué estás buscando?" value={q} onChange={(e) => setQ(e.target.value)} />
             <button className="btn btn-primario" type="submit">Buscar</button>
           </form>
+        </div>
+      </section>
+
+      <section className="beneficios" aria-label="Por qué comprar en DYM TECH">
+        <div className="contenedor beneficios-grid">
+          {BENEFITS.map((b) => (
+            <div className="beneficio" key={b.title}>
+              <span className="beneficio-icono" aria-hidden="true">{b.icon}</span>
+              <div><b>{b.title}</b><span>{b.text}</span></div>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -47,10 +69,10 @@ export default function Home() {
 
         {categories.length > 0 && (
           <section className="seccion" aria-labelledby="t-cat">
-            <h2 id="t-cat">Categorías</h2>
-            <div className="chips">
+            <h2 id="t-cat" className="titulo-centro">Categorías</h2>
+            <div className="categorias-grid">
               {categories.map((c) => (
-                <Link key={c} className="chip" to={`/catalogo?cat=${encodeURIComponent(c)}`}>{c}</Link>
+                <Link key={c} className="categoria" to={`/catalogo?cat=${encodeURIComponent(c)}`}>{c}</Link>
               ))}
             </div>
           </section>
