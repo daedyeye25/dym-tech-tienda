@@ -191,8 +191,8 @@ export default function Catalog() {
       <div className="titulo-categoria">
         <h1>{cat || 'Catálogo'}</h1>
         {cat && (
-          <a className="btn btn-whatsapp btn-chico" href={categoryShareLink(cat, data ? data.filter((p) => p.category === cat).length : undefined)} target="_blank" rel="noopener noreferrer">
-            <WhatsAppIcon size={18} /> Compartir categoría
+          <a className="compartir-icono" title="Compartir categoría por WhatsApp" aria-label={`Compartir la categoría ${cat} por WhatsApp`} href={categoryShareLink(cat, data ? data.filter((p) => p.category === cat).length : undefined)} target="_blank" rel="noopener noreferrer">
+            <WhatsAppIcon size={22} />
           </a>
         )}
       </div>
