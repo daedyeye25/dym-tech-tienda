@@ -94,7 +94,14 @@ export default function ProductPage() {
 
         <div className="stack">
           <p className="muted small" style={{ margin: 0 }}>{p.category} · Cód. {p.code}{p.brand && ` · ${p.brand}`}</p>
-          <h1>{p.name}</h1>
+          {variants.length > 1 && p.variant_name ? (
+            <>
+              <h1>{p.variant_name}</h1>
+              <p className="small" style={{ margin: 0 }}>Opción elegida: <b>{p.variant_label || p.name}</b> · {p.name}</p>
+            </>
+          ) : (
+            <h1>{p.name}</h1>
+          )}
           <div className="caja-precios">
             <Prices max={p.price_max} offer={p.price_offer} />
           </div>

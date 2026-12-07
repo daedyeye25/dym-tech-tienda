@@ -42,7 +42,7 @@ export async function applyInventory(rows: InventoryRow[], fileName: string, pro
   return data as ApplyResult;
 }
 
-export type ProductPatch = Partial<Pick<Product, 'description' | 'brand' | 'specs' | 'images' | 'featured' | 'visible' | 'name_review' | 'previous_name' | 'krece' | 'cashea' | 'variant_group' | 'variant_label'>>;
+export type ProductPatch = Partial<Pick<Product, 'description' | 'brand' | 'specs' | 'images' | 'featured' | 'visible' | 'name_review' | 'previous_name' | 'krece' | 'cashea' | 'variant_group' | 'variant_label' | 'variant_name'>>;
 
 export async function updateProduct(code: string, patch: ProductPatch): Promise<Product> {
   const { data, error } = await supabase.from('products').update(patch).eq('code', code).select('*').single();
@@ -91,13 +91,13 @@ export function storageUsed(products: Pick<Product, 'images'>[]): number {
 }
 
 /** Guarda un grupo de variantes: cada código recibe el grupo y su etiqueta; los que salen del grupo quedan sueltos. */
-export async function saveVariantGroup(group: string, members: { code: string; label: string }[], removed: string[]): Promise<void> {
+export async function saveVariantGroup(group: string, name: string, members: { code: string; label: string }[], removed: string[]): Promise<void> {
   for (const m of members) {
-    const { error } = await supabase.from('products').update({ variant_group: group, variant_label: m.label.trim() }).eq('code', m.code);
+    const { error } = await supabase.from('products').update({ variant_group: group, variant_label: m.label.trim(), variant_name: name.trim() }).eq('code', m.code);
     if (error) throw error;
   }
   if (removed.length) {
-    const { error } = await supabase.from('products').update({ variant_group: null, variant_label: '' }).in('code', removed);
+    const { error } = await supabase.from('products').update({ variant_group: null, variant_label: '', variant_name: '' }).in('code', removed);
     if (error) throw error;
   }
   clearCatalogCache();

@@ -105,3 +105,23 @@ export async function deleteProductImage(img: ProductImage): Promise<void> {
   const { error } = await supabase.storage.from(BUCKET).remove([img.thumb, img.large]);
   if (error) throw error;
 }
+
+/** Copia las fotos de un producto a otro (cada uno queda con sus propios archivos). */
+export async function copyImages(code: string, imgs: ProductImage[]): Promise<ProductImage[]> {
+  const store = supabase.storage.from(BUCKET);
+  const out: ProductImage[] = [];
+  for (const img of imgs) {
+    const id = crypto.randomUUID().slice(0, 8);
+    const base = `${safeCode(code)}/${id}`;
+    const paths = { thumb: `${base}-thumb.webp`, large: `${base}-large.webp` };
+    const r1 = await store.copy(img.thumb, paths.thumb);
+    if (r1.error) throw r1.error;
+    const r2 = await store.copy(img.large, paths.large);
+    if (r2.error) {
+      await store.remove([paths.thumb]);
+      throw r2.error;
+    }
+    out.push({ id, ...paths, bytes: img.bytes });
+  }
+  return out;
+}

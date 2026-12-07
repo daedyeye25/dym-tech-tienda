@@ -28,3 +28,10 @@ describe('variantes', () => {
     expect(findCandidates(l).map((g) => g.map((x) => x.code))).toEqual([['01005', '01007', '01008']]);
   });
 });
+
+import { suggestGroupName } from '../variants';
+describe('nombre del grupo', () => {
+  it('toma lo que comparten todos', () => {
+    expect(suggestGroupName(['MEMORIA SD 16GB MICRODRIVE', 'MEMORIA SD 64GB MICRODRIVE'])).toBe('MEMORIA SD MICRODRIVE');
+  });
+});

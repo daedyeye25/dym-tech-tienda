@@ -59,6 +59,7 @@ create table if not exists public.products (
   -- variant_group y la tienda muestra una sola tarjeta con botones para escoger.
   variant_group   text,
   variant_label   text not null default '',
+  variant_name    text not null default '',          -- nombre del grupo que se muestra en la tienda
   -- Control de cargas
   in_last_upload  boolean not null default true,    -- false = "no presente en la última carga"
   last_seen_at    timestamptz not null default now(),
@@ -76,6 +77,7 @@ alter table public.products add column if not exists krece boolean not null defa
 alter table public.products add column if not exists cashea boolean not null default false;
 alter table public.products add column if not exists variant_group text;
 alter table public.products add column if not exists variant_label text not null default '';
+alter table public.products add column if not exists variant_name text not null default '';
 create index if not exists products_variant_group_idx on public.products (variant_group) where variant_group is not null;
 
 create index if not exists products_category_idx on public.products (category);

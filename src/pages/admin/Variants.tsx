@@ -1,10 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchAllProducts, saveVariantGroup } from '../../lib/admin';
+import { fetchAllProducts, saveVariantGroup, updateProduct } from '../../lib/admin';
+import { MAX_IMAGES, compressImage, copyImages, deleteProductImage, thumbUrl, uploadCompressed } from '../../lib/images';
 import { isSoldOut } from '../../lib/format';
 import type { Product } from '../../lib/types';
-import { byLabel, findCandidates, suggestLabels } from '../../lib/variants';
+import { byLabel, findCandidates, suggestGroupName, suggestLabels } from '../../lib/variants';
 import { parseCodes } from './SameImage';
+
+type PhotoMode = 'nada' | 'copiar' | 'subir';
+
+interface Form {
+  group: string;
+  name: string;
+  original: string[]; // códigos que ya estaban en el grupo (para sacar los que se quiten)
+  members: Member[];
+  photoMode: PhotoMode;
+  photoFrom: string; // código del que se copian las fotos
+  photoFile: File | null;
+  replacePhotos: boolean;
+  sameDescription: boolean;
+  description: string;
+}
 
 interface Member {
   code: string;
@@ -18,7 +34,9 @@ export default function Variants() {
   const [all, setAll] = useState<Product[] | null>(null);
   const [error, setError] = useState('');
   const [codesText, setCodesText] = useState('');
-  const [form, setForm] = useState<{ group: string; original: string[]; members: Member[] } | null>(null);
+  const [form, setForm] = useState<Form | null>(null);
+  const [addCode, setAddCode] = useState('');
+  const [progress, setProgress] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -53,12 +71,62 @@ export default function Variants() {
     if (!found.length) return setForm(null);
     const g = group ?? found.find((p) => p.variant_group)?.variant_group ?? `g-${found.map((p) => p.code).sort()[0]}`;
     const suggested = suggestLabels(found.map((p) => p.name));
+    const withPhotos = found.find((p) => p.images.length);
     setForm({
       group: g,
+      name: found.find((p) => p.variant_group === g && p.variant_name)?.variant_name || suggestGroupName(found.map((p) => p.name)),
       original: group ? found.map((p) => p.code) : [],
       members: found.map((p, i) => ({ code: p.code, name: p.name, label: p.variant_group === g && p.variant_label ? p.variant_label : suggested[i], note: noteFor(p, g) })),
+      photoMode: 'nada',
+      photoFrom: withPhotos?.code ?? '',
+      photoFile: null,
+      replacePhotos: false,
+      sameDescription: false,
+      description: found.find((p) => p.description.trim())?.description ?? '',
     });
+    setAddCode('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /** Agrega uno o varios códigos al grupo que se está editando. */
+  function addMembers() {
+    if (!form) return;
+    const codes = parseCodes(addCode).filter((c) => !form.members.some((m) => m.code === c));
+    const missing = codes.filter((c) => !byCode.has(c));
+    const found = codes.map((c) => byCode.get(c)).filter((p): p is Product => !!p);
+    setMsg(missing.length ? `No existen: ${missing.join(', ')}` : '');
+    if (!found.length) return;
+    const names = [...form.members.map((m) => m.name), ...found.map((p) => p.name)];
+    const labels = suggestLabels(names).slice(form.members.length);
+    setForm({ ...form, members: [...form.members, ...found.map((p, i) => ({ code: p.code, name: p.name, label: labels[i], note: noteFor(p, form.group) }))] });
+    setAddCode('');
+  }
+
+  /** Fotos y descripción iguales para todo el grupo, según lo elegido. */
+  async function applyShared(f: Form, keep: Member[]) {
+    const products = keep.map((m) => byCode.get(m.code)).filter((p): p is Product => !!p);
+    if (f.photoMode !== 'nada') {
+      const source = f.photoMode === 'copiar' ? byCode.get(f.photoFrom) : null;
+      const compressed = f.photoMode === 'subir' && f.photoFile ? await compressImage(f.photoFile) : null;
+      for (const [i, p] of products.entries()) {
+        if (source && p.code === source.code) continue;
+        if (!f.replacePhotos && p.images.length && f.photoMode === 'copiar') continue;
+        setProgress(`Fotos: ${i + 1} de ${products.length}…`);
+        const fresh = source ? await copyImages(p.code, source.images) : compressed ? [await uploadCompressed(p.code, compressed)] : [];
+        const images = f.replacePhotos ? fresh : [...p.images, ...fresh].slice(0, MAX_IMAGES);
+        await updateProduct(p.code, { images, ...(p.name_review ? { name_review: false, previous_name: null } : {}) });
+        if (f.replacePhotos) for (const old of p.images) await deleteProductImage(old).catch(() => undefined);
+        // Si no cupo alguna foto nueva, se borra su archivo para no ocupar espacio.
+        for (const extra of fresh.filter((x) => !images.some((y) => y.id === x.id))) await deleteProductImage(extra).catch(() => undefined);
+      }
+    }
+    if (f.sameDescription) {
+      for (const [i, p] of products.entries()) {
+        setProgress(`Descripción: ${i + 1} de ${products.length}…`);
+        await updateProduct(p.code, { description: f.description.trim() });
+      }
+    }
+    setProgress('');
   }
 
   async function save() {
@@ -67,13 +135,15 @@ export default function Variants() {
     try {
       const keep = form.members.length >= 2 ? form.members : [];
       const removed = [...new Set([...form.original, ...form.members.map((m) => m.code)])].filter((c) => !keep.some((m) => m.code === c));
-      await saveVariantGroup(form.group, keep, removed);
-      setMsg(keep.length ? `Grupo guardado con ${keep.length} variantes.` : 'Grupo deshecho.');
+      await saveVariantGroup(form.group, form.name, keep, removed);
+      if (keep.length) await applyShared(form, keep);
+      setMsg(keep.length ? `Grupo "${form.name}" guardado con ${keep.length} variantes.` : 'Grupo deshecho.');
       setForm(null);
       setCodesText('');
       await load();
     } catch (e) {
       setMsg(`Error: ${(e as Error).message}`);
+      setProgress('');
     }
     setBusy(false);
   }
@@ -96,6 +166,10 @@ export default function Variants() {
       {form ? (
         <div className="stack caja-precios">
           <h2>{form.original.length ? 'Editar grupo' : 'Nuevo grupo'}</h2>
+          <label style={{ display: 'grid', gap: 6 }}>
+            <span><b>Nombre del grupo</b> <span className="small muted">(es el nombre que se ve en la tienda)</span></span>
+            <input className="input" value={form.name} maxLength={120} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          </label>
           <p className="small muted" style={{ margin: 0 }}>Escribe el texto de cada botón. Te sugerimos lo que cambia en el nombre.</p>
           <div className="tabla-wrap">
             <table className="tabla">
@@ -112,9 +186,43 @@ export default function Variants() {
               </tbody>
             </table>
           </div>
+          <div className="row" style={{ gap: 8 }}>
+            <input className="input" style={{ flex: 1, minWidth: 160 }} placeholder="Agregar códigos: 01020, 01021" value={addCode} onChange={(e) => setAddCode(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addMembers(); } }} aria-label="Agregar códigos al grupo" />
+            <button type="button" className="btn btn-secundario" disabled={!parseCodes(addCode).length} onClick={addMembers}>Agregar al grupo</button>
+          </div>
+
+          <fieldset className="stack" style={{ border: '1px solid var(--azul-3)', borderRadius: 10, padding: 12 }}>
+            <legend className="small"><b>Fotos</b></legend>
+            <label className="row small"><input type="radio" checked={form.photoMode === 'nada'} onChange={() => setForm({ ...form, photoMode: 'nada' })} /> Cada uno mantiene sus fotos</label>
+            <label className="row small">
+              <input type="radio" checked={form.photoMode === 'copiar'} onChange={() => setForm({ ...form, photoMode: 'copiar' })} /> Usar las fotos de
+              <select className="input" style={{ width: 'auto' }} value={form.photoFrom} onChange={(e) => setForm({ ...form, photoMode: 'copiar', photoFrom: e.target.value })}>
+                {form.members.filter((m) => byCode.get(m.code)?.images.length).map((m) => <option key={m.code} value={m.code}>{m.code} {m.label}</option>)}
+              </select>
+              en todos
+            </label>
+            {form.photoMode === 'copiar' && byCode.get(form.photoFrom) && (
+              <div className="row" style={{ gap: 6 }}>{byCode.get(form.photoFrom)!.images.map((im) => <img key={im.id} src={thumbUrl(im)} alt="" width={48} height={48} style={{ background: '#fff', borderRadius: 6, objectFit: 'contain' }} />)}</div>
+            )}
+            <label className="row small">
+              <input type="radio" checked={form.photoMode === 'subir'} onChange={() => setForm({ ...form, photoMode: 'subir' })} /> Subir una foto nueva para todos
+              {form.photoMode === 'subir' && <input type="file" accept="image/*" onChange={(e) => setForm({ ...form, photoFile: e.target.files?.[0] ?? null })} />}
+            </label>
+            {form.photoMode !== 'nada' && (
+              <label className="row small"><input type="checkbox" checked={form.replacePhotos} onChange={(e) => setForm({ ...form, replacePhotos: e.target.checked })} /> Reemplazar las fotos que ya tienen (si no, {form.photoMode === 'copiar' ? 'solo se ponen en los que no tienen fotos' : 'se agrega detrás de las que tengan'})</label>
+            )}
+          </fieldset>
+
+          <fieldset className="stack" style={{ border: '1px solid var(--azul-3)', borderRadius: 10, padding: 12 }}>
+            <legend className="small"><b>Descripción</b></legend>
+            <label className="row small"><input type="checkbox" checked={form.sameDescription} onChange={(e) => setForm({ ...form, sameDescription: e.target.checked })} /> Usar la misma descripción para todos</label>
+            {form.sameDescription && <textarea className="input" rows={5} maxLength={4000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} aria-label="Descripción para todo el grupo" />}
+          </fieldset>
+
+          {progress && <p className="small" role="status">{progress}</p>}
           {form.members.length < 2 && <p className="small" style={{ color: 'var(--error)' }}>Un grupo necesita al menos 2 productos. Si guardas así, el grupo se deshace.</p>}
           <div className="row">
-            <button type="button" className="btn btn-primario" disabled={busy || form.members.some((m) => !m.label.trim())} onClick={save}>
+            <button type="button" className="btn btn-primario" disabled={busy || !form.name.trim() || form.members.some((m) => !m.label.trim()) || (form.photoMode === 'subir' && !form.photoFile) || (form.photoMode === 'copiar' && !form.photoFrom)} onClick={save}>
               {busy ? 'Guardando…' : form.members.length >= 2 ? 'Guardar grupo' : 'Deshacer grupo'}
             </button>
             <button type="button" className="btn btn-secundario" disabled={busy} onClick={() => setForm(null)}>Cancelar</button>
@@ -160,9 +268,12 @@ export default function Variants() {
               {groups.map(([g, l]) => (
                 <tr key={g}>
                   <td>
+                    <details>
+                      <summary style={{ cursor: 'pointer' }}><b>{l[0].variant_name || l[0].name}</b> <span className="small muted">· {l.length} variantes: {l.map((p) => p.variant_label).join(', ')}</span></summary>
                     {l.map((p) => (
-                      <div key={p.code}><Link to={`/admin/productos/${encodeURIComponent(p.code)}`}>{p.code}</Link> <b>{p.variant_label}</b> <span className="muted small">{p.name}</span></div>
+                      <div key={p.code} className="small"><Link to={`/admin/productos/${encodeURIComponent(p.code)}`}>{p.code}</Link> {p.variant_label} <span className="muted">{p.name}</span></div>
                     ))}
+                    </details>
                   </td>
                   <td style={{ width: 1 }}><button type="button" className="btn btn-secundario btn-chico" onClick={() => open(l.map((p) => p.code), g)}>Editar</button></td>
                 </tr>

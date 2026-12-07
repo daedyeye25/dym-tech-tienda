@@ -74,3 +74,11 @@ export function findCandidates<T extends Candidate>(products: T[]): T[][] {
   }
   return out;
 }
+
+/** Nombre sugerido para el grupo: las palabras que comparten todos, en el orden del primero. */
+export function suggestGroupName(names: string[]): string {
+  const lists = names.map(words);
+  if (!lists.length) return '';
+  const common = lists[0].filter((w) => lists.every((l) => l.some((x) => x.toLowerCase() === w.toLowerCase())));
+  return common.join(' ') || names[0];
+}

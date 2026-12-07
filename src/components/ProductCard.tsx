@@ -38,7 +38,7 @@ export default function ProductCard({ p, variants = 1 }: { p: ProductListItem; v
         {soldOut ? <span className="etiqueta">Agotado</span> : hasOffer && <span className="etiqueta etiqueta-oferta">Oferta</span>}
       </Link>
       <div className="tarjeta-cuerpo">
-        <Link to={`/producto/${encodeURIComponent(p.code)}`} className="tarjeta-nombre">{p.name}</Link>
+        <Link to={`/producto/${encodeURIComponent(p.code)}`} className="tarjeta-nombre">{variants > 1 && p.variant_name ? p.variant_name : p.name}</Link>
         <Prices max={p.price_max} offer={p.price_offer} />
         <Stock stock={p.stock} />
         <Financing p={p} />

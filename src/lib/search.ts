@@ -46,10 +46,11 @@ export interface Searchable {
   code: string;
   brand?: string | null;
   category: string;
+  variant_name?: string | null;
 }
 
 export function searchText(p: Searchable): string {
-  return fold(`${p.name} ${p.code} ${p.brand ?? ''} ${p.category}`);
+  return fold(`${p.name} ${p.code} ${p.brand ?? ''} ${p.category} ${p.variant_name ?? ''}`);
 }
 
 export function matches(p: Searchable, query: string[][]): boolean {
