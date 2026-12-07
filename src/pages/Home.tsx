@@ -7,24 +7,13 @@ import { groupSizes, onePerGroup } from '../lib/variants';
 import { isSoldOut } from '../lib/format';
 import { categoriesOf, isMainCategory, useCatalog } from '../lib/useCatalog';
 
-const icon = (d: string) => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
-);
-
-const BENEFITS = [
-  { title: 'Envíos a toda Venezuela', text: 'Por MRW o ZOOM, o retira en tienda', icon: icon('M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01') },
-  { title: 'Paga como prefieras', text: 'Transferencia, divisa o USDT', icon: icon('M3 6h18v12H3zM3 10h18M7 15h3') },
-  { title: 'Compra a cuotas', text: 'Con Krece o Cashea en productos seleccionados', icon: icon('M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6') },
-  { title: 'Atención por WhatsApp', text: 'Te confirmamos tu pedido al instante', icon: icon('M21 12a8 8 0 0 1-11.6 7.1L4 20l1-5A8 8 0 1 1 21 12z') },
-];
-
 export default function Home() {
   const { data, error, loading } = useCatalog();
   const banners = useBanners();
   const [q, setQ] = useState('');
   const navigate = useNavigate();
 
-  const { featured, offers, categories, sizes, byCategory } = useMemo(() => {
+  const { featured, offers, sizes, byCategory } = useMemo(() => {
     const list = data ?? [];
     const available = list.filter((p) => !isSoldOut(p.stock));
     const featured = onePerGroup(available.filter((p) => p.featured)).slice(0, 8);
@@ -36,7 +25,7 @@ export default function Home() {
       .map((c) => ({ category: c, items: onePerGroup(available.filter((p) => p.category === c)).slice(0, isMainCategory(c) ? 8 : 4) }))
       .filter((s) => s.items.length > 0);
     // Teléfonos es lo principal: su apartado va primero, justo después de Destacados, y muestra más productos.
-    return { featured, offers: onePerGroup(offers).slice(0, 8), categories: categoriesOf(list), sizes: groupSizes(list), byCategory };
+    return { featured, offers: onePerGroup(offers).slice(0, 8), sizes: groupSizes(list), byCategory };
   }, [data]);
 
   function search(e: FormEvent) {
@@ -64,31 +53,9 @@ export default function Home() {
       </section>
       )}
 
-      <section className="beneficios" aria-label="Por qué comprar en DYM TECH">
-        <div className="contenedor beneficios-grid">
-          {BENEFITS.map((b) => (
-            <div className="beneficio" key={b.title}>
-              <span className="beneficio-icono" aria-hidden="true">{b.icon}</span>
-              <div><b>{b.title}</b><span>{b.text}</span></div>
-            </div>
-          ))}
-        </div>
-      </section>
-
       <div className="contenedor">
         {error && <p className="aviso aviso-error">{error}</p>}
         {loading && <p className="cargando">Cargando productos…</p>}
-
-        {categories.length > 0 && (
-          <section className="seccion" aria-labelledby="t-cat">
-            <h2 id="t-cat" className="titulo-centro">Categorías</h2>
-            <div className="categorias-grid">
-              {categories.map((c) => (
-                <Link key={c} className="categoria" to={`/catalogo?cat=${encodeURIComponent(c)}`}>{c}</Link>
-              ))}
-            </div>
-          </section>
-        )}
 
         {featured.length > 0 && (
           <section className="seccion" aria-labelledby="t-dest">
