@@ -559,5 +559,5 @@ h1, h2 { letter-spacing: 0.03em; }
 .titulo-categoria { display: flex; align-items: center; gap: 12px; }
 .titulo-categoria h1 { margin: 0; }
 .btn-chico { padding: 8px 14px; font-size: 0.9rem; }
-.compartir-icono { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: transparent; color: var(--marino); border: 1.5px solid var(--borde); text-decoration: none; }
+.compartir-icono { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: none; border-radius: 50%; background: transparent; color: var(--marino); border: 1.5px solid var(--borde); text-decoration: none; }
 .compartir-icono:hover { background: var(--marino); color: #fff; border-color: var(--marino); }
