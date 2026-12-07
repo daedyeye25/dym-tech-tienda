@@ -92,15 +92,6 @@ export default function Home() {
           </section>
         )}
 
-        {offers.length > 0 && (
-          <section className="seccion" aria-labelledby="t-of">
-            <div className="seccion-titulo">
-              <h2 id="t-of">Ofertas en divisa / USDT</h2>
-              <Link to="/catalogo?orden=ahorro">Ver más</Link>
-            </div>
-            <div className="grilla">{offers.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
-          </section>
-        )}
 
         {byCategory.map(({ category, items }, i) => (
           <section className="seccion" aria-labelledby={`t-c${i}`} key={category}>
@@ -111,6 +102,16 @@ export default function Home() {
             <div className="grilla">{items.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
           </section>
         ))}
+
+        {offers.length > 0 && (
+          <section className="seccion" aria-labelledby="t-of">
+            <div className="seccion-titulo">
+              <h2 id="t-of">Ofertas en divisa / USDT</h2>
+              <Link to="/catalogo?orden=ahorro">Ver más</Link>
+            </div>
+            <div className="grilla">{offers.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
+          </section>
+        )}
 
         {data && data.length === 0 && <p className="aviso">Pronto verás aquí nuestros productos.</p>}
       </div>
