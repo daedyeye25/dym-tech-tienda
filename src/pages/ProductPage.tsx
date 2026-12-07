@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Financing from '../components/Financing';
 import FinancingPicker from '../components/FinancingPicker';
+import { WhatsAppIcon } from '../components/FloatingWhatsApp';
+import { setContactProduct, shareLink } from '../lib/share';
 import Prices from '../components/Prices';
 import Stock from '../components/Stock';
 import { Placeholder } from '../components/ProductCard';
@@ -24,6 +26,12 @@ export default function ProductPage() {
   const [rates, setRates] = useState<Rates | null>(null);
   const [variants, setVariants] = useState<Awaited<ReturnType<typeof fetchVariants>>>([]);
   const inCart = useCart().find((i) => i.code === code)?.qty ?? 0;
+
+  // El botón flotante de WhatsApp menciona el producto que se está viendo.
+  useEffect(() => {
+    setContactProduct(p ? { code: p.code, name: p.variant_name && variants.length > 1 ? `${p.variant_name} (${p.variant_label || p.name})` : p.name } : null);
+    return () => setContactProduct(null);
+  }, [p, variants.length]);
 
   useEffect(() => {
     setP(undefined);
@@ -152,6 +160,9 @@ export default function ProductPage() {
               </button>
             </div>
           )}
+          <a className="btn btn-whatsapp" href={shareLink({ code: p.code, name: p.name, price_max: p.price_max, price_offer: p.price_offer })} target="_blank" rel="noopener noreferrer">
+            <WhatsAppIcon size={20} /> Compartir por WhatsApp
+          </a>
           <FinancingPicker p={p} rates={rates} soldOut={soldOut} />
           {msg && <p className="aviso aviso-ok" role="status">{msg} <Link to="/carrito">Ver carrito</Link></p>}
           {p.description && (

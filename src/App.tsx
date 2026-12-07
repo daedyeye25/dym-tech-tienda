@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
+import FloatingWhatsApp from './components/FloatingWhatsApp';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import Home from './pages/Home';
@@ -45,6 +46,7 @@ export default function App() {
         </Suspense>
       </main>
       <Footer />
+      <FloatingWhatsApp />
     </HashRouter>
   );
 }

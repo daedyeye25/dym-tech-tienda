@@ -542,3 +542,11 @@ h1, h2 { letter-spacing: 0.03em; }
 .nota-medidas { font-size: 0.82rem; }
 .nota-medidas.ok { color: var(--ok); }
 .nota-medidas.aviso-medidas { color: var(--alerta); }
+
+/* WhatsApp: botón flotante "Contáctanos" y botón de compartir producto (pedido de Daniel) */
+.whatsapp-flotante { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40; display: inline-flex; align-items: center; gap: 8px; background: #25d366; color: #fff; text-decoration: none; font-weight: 800; font-size: 0.9rem; padding: 12px 18px 12px 14px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28); transition: transform 0.15s, box-shadow 0.15s; }
+.whatsapp-flotante:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34); }
+.whatsapp-flotante:focus-visible { outline: 3px solid var(--marino); outline-offset: 2px; }
+.btn-whatsapp { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: transparent; color: #128c4a; border: 1.5px solid #25d366; text-decoration: none; }
+.btn-whatsapp:hover { background: #25d366; color: #fff; }
+@media (max-width: 480px) { .whatsapp-flotante { right: 12px; padding: 12px 14px 12px 12px; font-size: 0.85rem; } }
