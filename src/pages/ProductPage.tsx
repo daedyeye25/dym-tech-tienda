@@ -129,7 +129,6 @@ export default function ProductPage() {
                     aria-current={v.code === code ? 'true' : undefined}
                     title={isSoldOut(v.stock) ? 'Agotado' : undefined}
                   >
-                    {v.images[0] && <img className="variante-mini" src={thumbUrl(v.images[0])} alt="" loading="lazy" width="24" height="24" />}
                     {v.variant_label || v.name}
                   </Link>
                 ))}
