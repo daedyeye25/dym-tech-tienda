@@ -353,3 +353,41 @@ h1, h2 { letter-spacing: 0.03em; }
 .header-buscar:focus-within { background: var(--blanco); color: var(--texto-2); }
 .header-buscar:focus-within input { color: var(--texto); }
 .menu-categorias { border-top: 0; border-bottom: 1px solid var(--borde); }
+
+/* Pie sin subrayado (pedido de Daniel) */
+.footer a { text-decoration: none; }
+.footer a:hover { color: var(--naranja); }
+
+/* Etiquetas de precio: cortas en las tarjetas del celular */
+.etq-corta { display: none; }
+
+/* Vista de celular (pedido de Daniel) */
+@media (max-width: 639px) {
+  .hero { padding: 22px 0 24px; }
+  .hero img { display: none; }
+  .hero .eslogan { margin: 0 auto 6px; font-size: 1.05rem; }
+  .hero p { font-size: 0.88rem; margin-bottom: 14px; }
+  .beneficios-grid { padding-top: 4px; padding-bottom: 4px; }
+  .categorias-grid { gap: 8px; }
+  .categoria { padding: 12px; font-size: 0.8rem; }
+  .seccion { padding-top: 20px; }
+  .seccion-titulo { margin-bottom: 12px; }
+  .seccion-titulo h2 { font-size: 1.05rem; }
+
+  /* En la portada, cada sección se desliza de lado en vez de alargar la página */
+  .grilla.carrusel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; gap: 10px; margin: 0 -16px; padding: 2px 16px 10px; scrollbar-width: none; }
+  .grilla.carrusel::-webkit-scrollbar { display: none; }
+  .grilla.carrusel > * { flex: 0 0 46%; scroll-snap-align: start; }
+
+  .tarjeta .etq-larga { display: none; }
+  .tarjeta .etq-corta { display: inline; }
+  .tarjeta-cuerpo { padding: 10px; gap: 6px; }
+  .tarjeta-nombre { font-size: 0.8rem; }
+  .tarjeta .precio-valor { font-size: 0.92rem; }
+  .tarjeta .precio-oferta .precio-valor { font-size: 0.98rem; }
+  .tarjeta .precio-bs .precio-valor { font-size: 0.74rem; }
+
+  .footer { padding: 28px 0 32px; margin-top: 32px; text-align: center; }
+  .footer-grid { gap: 4px; }
+  .footer .row { justify-content: center; }
+}

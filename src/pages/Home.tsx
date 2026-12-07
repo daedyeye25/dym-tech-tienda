@@ -89,7 +89,7 @@ export default function Home() {
               <h2 id="t-dest">Destacados</h2>
               <Link to="/catalogo">Ver todo</Link>
             </div>
-            <div className="grilla">{featured.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
+            <div className="grilla carrusel">{featured.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
           </section>
         )}
 
@@ -100,7 +100,7 @@ export default function Home() {
               <h2 id={`t-c${i}`}>{category}</h2>
               <Link to={`/catalogo?cat=${encodeURIComponent(category)}`}>{isMainCategory(category) ? 'Ver todos' : 'Ver todo'}</Link>
             </div>
-            <div className="grilla">{items.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
+            <div className="grilla carrusel">{items.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
           </section>
         ))}
 
@@ -110,7 +110,7 @@ export default function Home() {
               <h2 id="t-of">Ofertas en divisa / USDT</h2>
               <Link to="/catalogo?orden=ahorro">Ver más</Link>
             </div>
-            <div className="grilla">{offers.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
+            <div className="grilla carrusel">{offers.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
           </section>
         )}
 

@@ -11,17 +11,17 @@ export default function Prices({ max, offer }: { max: number | null; offer: numb
   return (
     <div className="precios">
       <div className="precio">
-        <span className="precio-label">{PRICE_LABEL.max}</span>
+        <span className="precio-label"><span className="etq-larga">{PRICE_LABEL.max}</span><span className="etq-corta">Transferencia</span></span>
         <span className="precio-valor">{usd(transfer)}</span>
       </div>
       {inBs !== null && (
         <div className="precio precio-bs">
-          <span className="precio-label">En Bs (tasa BCV)</span>
+          <span className="precio-label"><span className="etq-larga">En Bs (tasa BCV)</span><span className="etq-corta">En Bs</span></span>
           <span className="precio-valor">{bs(inBs)}</span>
         </div>
       )}
       <div className="precio precio-oferta">
-        <span className="precio-label">{PRICE_LABEL.offer}</span>
+        <span className="precio-label"><span className="etq-larga">{PRICE_LABEL.offer}</span><span className="etq-corta">Divisa / USDT</span></span>
         <span className="precio-valor">{usd(offer ?? max)}</span>
       </div>
     </div>
