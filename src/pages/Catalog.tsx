@@ -7,7 +7,7 @@ import { PAGE_SIZE } from '../config';
 import { isSoldOut } from '../lib/format';
 import { matches, parseQuery, relevance } from '../lib/search';
 import { categoriesOf, useCatalog } from '../lib/useCatalog';
-import { brandCounts, brandOf, filterPrice, inPriceRange, knownBrands, parsePrice } from '../lib/filters';
+import { brandCounts, brandOf, filterPrice, inPriceRange, OTRAS, OTRAS_LABEL, parsePrice } from '../lib/filters';
 import { activeFinancing, useRates } from '../lib/rates';
 import type { ProductListItem } from '../lib/types';
 
@@ -93,8 +93,6 @@ export default function Catalog() {
   const categories = useMemo(() => categoriesOf(data ?? []), [data]);
   const sizes = useMemo(() => groupSizes(data ?? []), [data]);
 
-  const known = useMemo(() => knownBrands(data ?? []), [data]);
-
   // Categoría y búsqueda: definen qué marcas y precios se ofrecen en el panel.
   const base = useMemo(() => {
     let list = data ?? [];
@@ -120,11 +118,11 @@ export default function Catalog() {
   );
 
   const brands = useMemo(() => {
-    const counts = brandCounts(sinMarca, known);
+    const counts = brandCounts(sinMarca);
     // Una marca elegida sigue en la lista aunque otro filtro la deje en 0.
     for (const m of marcas) if (!counts.some(([b]) => b === m)) counts.push([m, 0]);
     return counts;
-  }, [sinMarca, known, marcas]);
+  }, [sinMarca, marcas]);
 
   const priceSpan = useMemo(() => {
     const v = base.map(filterPrice).filter((n) => !Number.isNaN(n));
@@ -138,7 +136,7 @@ export default function Catalog() {
 
   const results = useMemo(() => {
     let list = sinMarca;
-    if (marcas.length) list = list.filter((p) => marcas.includes(brandOf(p, known)));
+    if (marcas.length) list = list.filter((p) => marcas.includes(brandOf(p)));
     const query = q ? parseQuery(q) : [];
     // Disponibles primero; al buscar con el orden por defecto, los más relevantes
     // (p. ej. la categoría Teléfonos al buscar "celular") van antes.
@@ -152,7 +150,7 @@ export default function Catalog() {
           SORTS[orden].fn(a, b),
       ),
     );
-  }, [sinMarca, marcas, known, q, orden]);
+  }, [sinMarca, marcas, q, orden]);
 
   const activos = marcas.length + Number(pmin !== null || pmax !== null) + Number(ocultarAgotados) + Number(soloKrece) + Number(soloCashea);
 
@@ -235,13 +233,13 @@ export default function Catalog() {
           </div>
         </fieldset>
 
-        {brands.length > 0 && (
+        {brands.some(([b]) => b !== OTRAS) && (
           <fieldset className="filtro">
             <legend>Marca</legend>
             {(verTodas ? brands : brands.slice(0, 8)).map(([b, n]) => (
               <label className="check filtro-opcion" key={b}>
                 <input type="checkbox" checked={marcas.includes(b)} onChange={() => toggleMarca(b)} />
-                <span>{b}</span>
+                <span>{b === OTRAS ? OTRAS_LABEL : b}</span>
                 <span className="filtro-cuenta">{n}</span>
               </label>
             ))}

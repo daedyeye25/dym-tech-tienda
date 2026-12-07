@@ -54,6 +54,18 @@ export async function updateProduct(code: string, patch: ProductPatch): Promise<
   return data as Product;
 }
 
+/** Pone la misma marca a varios códigos (vacía = "Otras marcas"). Devuelve los códigos actualizados. */
+export async function setBrandBulk(codes: string[], brand: string): Promise<string[]> {
+  const done: string[] = [];
+  for (let i = 0; i < codes.length; i += 200) {
+    const { data, error } = await supabase.from('products').update({ brand }).in('code', codes.slice(i, i + 200)).select('code');
+    if (error) throw error;
+    done.push(...(data ?? []).map((r: { code: string }) => r.code));
+  }
+  clearCatalogCache();
+  return done;
+}
+
 export async function fetchProductAdmin(code: string): Promise<Product | null> {
   const { data, error } = await supabase.from('products').select('*').eq('code', code).maybeSingle();
   if (error) throw error;

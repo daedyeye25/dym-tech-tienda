@@ -1,26 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { brandCounts, brandOf, inPriceRange, knownBrands, parsePrice } from '../filters';
+import { brandCounts, brandOf, inPriceRange, normBrand, OTRAS, parsePrice } from '../filters';
 
 const list = [
-  { name: 'MEMORIA SD 32GB', brand: 'Microdrive' },
-  { name: 'PENDRIVE 64GB', brand: 'MICRODRIVE ' },
-  { name: 'HONOR X6E (4/256)', brand: '' },
-  { name: 'HONOR PLAY 10', brand: 'HONOR' },
-  { name: 'PENDRIVE MICRODRIVE 16GB', brand: null },
-  { name: 'FORRO TRANSPARENTE', brand: '' },
-  { name: 'CARGADOR HONORABLE', brand: '' },
+  { brand: 'Microdrive' },
+  { brand: 'MICRODRIVE ' },
+  { brand: '' },
+  { brand: 'HONOR' },
+  { brand: null },
+  { brand: 'honor' },
+  { brand: 'microdrive' },
 ];
 
 describe('marcas', () => {
-  const known = knownBrands(list);
-  it('une mayúsculas y espacios', () => expect(known.sort()).toEqual(['HONOR', 'MICRODRIVE']));
-  it('deduce la marca del nombre cuando está vacía, solo como palabra completa', () => {
-    expect(brandOf(list[2], known)).toBe('HONOR');
-    expect(brandOf(list[4], known)).toBe('MICRODRIVE');
-    expect(brandOf(list[5], known)).toBe('');
-    expect(brandOf(list[6], known)).toBe('');
+  it('une mayúsculas, acentos y espacios', () => expect(normBrand('  Xiaomí  Redmi ')).toBe('XIAOMI REDMI'));
+  it('sin marca va a Otras marcas', () => {
+    expect(brandOf(list[2])).toBe(OTRAS);
+    expect(brandOf(list[4])).toBe(OTRAS);
+    expect(brandOf(list[0])).toBe('MICRODRIVE');
   });
-  it('cuenta por marca', () => expect(brandCounts(list, known)).toEqual([['MICRODRIVE', 3], ['HONOR', 2]]));
+  it('cuenta por marca y deja Otras marcas al final', () =>
+    expect(brandCounts(list)).toEqual([['MICRODRIVE', 3], ['HONOR', 2], [OTRAS, 2]]));
 });
 
 describe('precio', () => {

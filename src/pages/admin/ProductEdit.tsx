@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Prices from '../../components/Prices';
 import Stock from '../../components/Stock';
-import { fetchProductAdmin, updateProduct } from '../../lib/admin';
+import { fetchAllProducts, fetchProductAdmin, updateProduct } from '../../lib/admin';
+import { normBrand } from '../../lib/filters';
 import { deleteProductImage, MAX_IMAGES, thumbUrl, uploadProductImage } from '../../lib/images';
 import type { Product, ProductImage, Spec } from '../../lib/types';
 
@@ -11,6 +12,12 @@ export default function ProductEdit() {
   const [p, setP] = useState<Product | null | undefined>(undefined);
   const [description, setDescription] = useState('');
   const [brand, setBrand] = useState('');
+  const [brands, setBrands] = useState<string[]>([]);
+  useEffect(() => {
+    fetchAllProducts()
+      .then((all) => setBrands([...new Set(all.map((x) => normBrand(x.brand)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))))
+      .catch(() => setBrands([]));
+  }, []);
   const [specs, setSpecs] = useState<Spec[]>([]);
   const [featured, setFeatured] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -93,7 +100,7 @@ export default function ProductEdit() {
     setBusy('Guardando…');
     try {
       const cleanSpecs = specs.map((s) => ({ k: s.k.trim(), v: s.v.trim() })).filter((s) => s.k && s.v);
-      const updated = await updateProduct(p!.code, { description: description.trim(), brand: brand.trim(), specs: cleanSpecs, featured, visible, krece, cashea });
+      const updated = await updateProduct(p!.code, { description: description.trim(), brand: normBrand(brand), specs: cleanSpecs, featured, visible, krece, cashea });
       setP(updated);
       setSpecs(updated.specs);
       setMsg({ ok: true, text: 'Cambios guardados.' });
@@ -173,7 +180,9 @@ export default function ProductEdit() {
       <h2>Detalles</h2>
       <div className="campo">
         <label htmlFor="brand">Marca</label>
-        <input id="brand" className="input" maxLength={60} value={brand} onChange={(e) => setBrand(e.target.value)} />
+        <input id="brand" className="input" maxLength={60} list="marcas-conocidas" placeholder="Ej.: SAMSUNG (vacío = Otras marcas)" value={brand} onChange={(e) => setBrand(e.target.value)} />
+        <datalist id="marcas-conocidas">{brands.map((b) => <option key={b} value={b} />)}</datalist>
+        <p className="small muted">Sale como filtro de marca en la tienda. Sin marca, el producto aparece en "Otras marcas".</p>
       </div>
       <div className="campo">
         <label htmlFor="desc">Descripción</label>
