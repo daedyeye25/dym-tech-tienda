@@ -425,7 +425,6 @@ h1, h2 { letter-spacing: 0.03em; }
 .marquesina { overflow: hidden; width: 100%; }
 .marquesina-pista { display: flex; width: max-content; }
 .marquesina-pista.corre { animation: marquesina var(--marquesina-duracion) linear infinite; }
-.barra-aviso:hover .marquesina-pista { animation-play-state: paused; }
 .marquesina-grupo { display: flex; flex: none; }
 .marquesina-item { flex: none; white-space: nowrap; padding-right: 9rem; }
 @keyframes marquesina { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--marquesina-ancho))); } }
@@ -497,3 +496,5 @@ h1, h2 { letter-spacing: 0.03em; }
   .carrusel-puntos { bottom: 9px; }
 }
 .banner-fila b, .banner-fila .small { display: block; }
+/* La barra de mensajes no es interactiva: tocarla o pasar el mouse no la detiene ni selecciona el texto. */
+.barra-aviso { pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
