@@ -171,6 +171,24 @@ before update on public.rates
 for each row execute function public.rates_touch();
 
 -- ---------------------------------------------------------------------
+-- Banners del carrusel de la portada (publicidad). El público ve los activos;
+-- el admin los crea, ordena, edita y borra en la pestaña Banners.
+-- ---------------------------------------------------------------------
+create table if not exists public.banners (
+  id          uuid primary key default gen_random_uuid(),
+  position    integer not null default 0,
+  active      boolean not null default true,
+  title       text not null check (length(title) between 1 and 80),
+  subtitle    text not null default '' check (length(subtitle) <= 160),
+  button_text text not null default '' check (length(button_text) <= 30),
+  link        text not null default '' check (length(link) <= 300 and (link = '' or link like '/%' or link like 'https://%')),
+  image       jsonb check (image is null or (jsonb_typeof(image) = 'object' and image ? 'thumb' and image ? 'large')),
+  theme       text not null default 'marino' check (theme in ('marino', 'naranja', 'claro')),
+  created_at  timestamptz not null default now()
+);
+create index if not exists banners_position_idx on public.banners (position);
+
+-- ---------------------------------------------------------------------
 -- Estadísticas: qué buscan los clientes y qué productos agotados piden.
 -- El público solo puede agregar filas; leerlas o borrarlas es solo del admin.
 -- ---------------------------------------------------------------------
@@ -193,9 +211,13 @@ alter table public.upload_log  enable row level security;
 alter table public.settings    enable row level security;
 alter table public.rates       enable row level security;
 alter table public.search_log  enable row level security;
+alter table public.banners     enable row level security;
 
 -- Permisos de tabla: anon solo puede leer productos.
-revoke all on public.admins, public.products, public.upload_log, public.settings, public.rates, public.search_log from anon, authenticated;
+revoke all on public.admins, public.products, public.upload_log, public.settings, public.rates, public.search_log, public.banners from anon, authenticated;
+-- Banners: todos leen (RLS deja ver solo los activos); el admin escribe.
+grant select on public.banners to anon, authenticated;
+grant insert, update, delete on public.banners to authenticated;
 -- Estadísticas: cualquiera registra (solo estas columnas); solo el admin lee y borra.
 grant insert (kind, term, code, results) on public.search_log to anon, authenticated;
 grant select, delete on public.search_log to authenticated;
@@ -245,6 +267,14 @@ create policy rates_public_read on public.rates
 drop policy if exists rates_admin_update on public.rates;
 create policy rates_admin_update on public.rates
   for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists banners_public_read on public.banners;
+create policy banners_public_read on public.banners
+  for select to anon, authenticated using (active or public.is_admin());
+
+drop policy if exists banners_admin_write on public.banners;
+create policy banners_admin_write on public.banners
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists search_log_public_insert on public.search_log;
 create policy search_log_public_insert on public.search_log

@@ -1,5 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import BannerCarousel from '../components/BannerCarousel';
+import { useBanners } from '../lib/banners';
 import ProductCard from '../components/ProductCard';
 import { groupSizes, onePerGroup } from '../lib/variants';
 import { isSoldOut } from '../lib/format';
@@ -18,6 +20,7 @@ const BENEFITS = [
 
 export default function Home() {
   const { data, error, loading } = useCatalog();
+  const banners = useBanners();
   const [q, setQ] = useState('');
   const navigate = useNavigate();
 
@@ -43,9 +46,12 @@ export default function Home() {
 
   return (
     <>
+      <h1 className="visually-hidden">DYM TECH, tienda de tecnología en Yaritagua</h1>
+      {banners === null && <div className="carrusel-banners carrusel-cargando" aria-hidden="true" />}
+      {banners && banners.length > 0 && <BannerCarousel banners={banners} />}
+      {banners && banners.length === 0 && (
       <section className="hero">
         <div className="contenedor hero-inner">
-          <h1 className="visually-hidden">DYM TECH, tienda de tecnología en Yaritagua</h1>
           <img src="./logo-horizontal.png" alt="DYM TECH" width="340" height="101" />
           <p className="eslogan">Somos más que tecnología</p>
           <p>Arma tu pedido y envíalo por WhatsApp. Retira en nuestra tienda en Yaritagua o recibe en toda Venezuela.</p>
@@ -56,6 +62,7 @@ export default function Home() {
           </form>
         </div>
       </section>
+      )}
 
       <section className="beneficios" aria-label="Por qué comprar en DYM TECH">
         <div className="contenedor beneficios-grid">
