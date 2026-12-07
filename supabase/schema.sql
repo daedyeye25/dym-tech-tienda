@@ -186,6 +186,15 @@ create table if not exists public.banners (
   theme       text not null default 'marino' check (theme in ('marino', 'naranja', 'claro')),
   created_at  timestamptz not null default now()
 );
+-- mode: 'texto' = título, texto y botón con una foto al lado; 'imagen' = la imagen ocupa todo el banner.
+-- image_mobile: imagen opcional para celulares (si falta, se usa image recortada).
+alter table public.banners add column if not exists mode text not null default 'texto';
+alter table public.banners drop constraint if exists banners_mode_check;
+alter table public.banners add constraint banners_mode_check check (mode in ('texto', 'imagen'));
+alter table public.banners add column if not exists image_mobile jsonb;
+alter table public.banners drop constraint if exists banners_image_mobile_check;
+alter table public.banners add constraint banners_image_mobile_check
+  check (image_mobile is null or (jsonb_typeof(image_mobile) = 'object' and image_mobile ? 'thumb' and image_mobile ? 'large'));
 create index if not exists banners_position_idx on public.banners (position);
 
 -- ---------------------------------------------------------------------

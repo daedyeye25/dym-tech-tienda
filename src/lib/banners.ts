@@ -4,6 +4,7 @@ import type { ProductImage } from './types';
 import { deleteProductImage } from './images';
 
 export type BannerTheme = 'marino' | 'naranja' | 'claro';
+export type BannerMode = 'texto' | 'imagen';
 
 export interface Banner {
   id: string;
@@ -14,6 +15,8 @@ export interface Banner {
   button_text: string;
   link: string;
   image: ProductImage | null;
+  image_mobile: ProductImage | null;
+  mode: BannerMode;
   theme: BannerTheme;
 }
 
@@ -93,5 +96,6 @@ export async function deleteBanner(b: Banner): Promise<void> {
   const { error } = await supabase.from('banners').delete().eq('id', b.id);
   if (error) throw error;
   await deleteBannerImage(b.image);
+  await deleteBannerImage(b.image_mobile);
   cache = null;
 }

@@ -12,7 +12,17 @@ function BannerLink({ link, className, children }: { link: string; className: st
 }
 
 /** Una diapositiva: texto a la izquierda y foto a la derecha (o el logo si no tiene foto). */
-export function Slide({ b, eager = false }: { b: Pick<Banner, 'title' | 'subtitle' | 'button_text' | 'link' | 'image' | 'theme'>; eager?: boolean }) {
+export function Slide({ b, eager = false }: { b: Pick<Banner, 'title' | 'subtitle' | 'button_text' | 'link' | 'image' | 'image_mobile' | 'mode' | 'theme'>; eager?: boolean }) {
+  if (b.mode === 'imagen') {
+    return (
+      <BannerLink link={b.link} className="banner banner-imagen">
+        <picture>
+          {b.image_mobile && <source media="(max-width: 759px)" srcSet={largeUrl(b.image_mobile)} />}
+          {b.image ? <img src={largeUrl(b.image)} alt={b.title} loading="eager" fetchPriority={eager ? 'high' : 'low'} /> : <span className="banner-sin-imagen">{b.title}</span>}
+        </picture>
+      </BannerLink>
+    );
+  }
   return (
     <BannerLink link={b.link} className={`banner banner-${b.theme}`}>
       <div className="banner-texto">
@@ -42,7 +52,9 @@ export default function BannerCarousel({ banners }: { banners: Banner[] }) {
     const el = pista.current;
     if (!el) return;
     const k = (i + n) % n;
-    el.scrollTo({ left: k * el.clientWidth, behavior: 'smooth' });
+    // Del último vuelve al primero de golpe (sin recorrer todos los banners en reversa).
+    const wrap = Math.abs(k - actual) > 1;
+    el.scrollTo({ left: k * el.clientWidth, behavior: wrap ? 'auto' : 'smooth' });
   }
 
   useEffect(() => {
