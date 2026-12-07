@@ -11,3 +11,13 @@ describe('precio en bolívares', () => {
     expect(bs(166777.48)).toBe('Bs. 166.777,48');
   });
 });
+
+import { fillAvisos } from '../format';
+describe('mensajes de la barra con la tasa', () => {
+  it('cambia {tasa} por la tasa del día', () => {
+    expect(fillAvisos(['💱 Tasa BCV del día: {tasa}', 'Hola'], 930)[0]).toBe('💱 Tasa BCV del día: Bs. 930,00');
+  });
+  it('sin tasa, oculta solo ese mensaje', () => {
+    expect(fillAvisos(['💱 {tasa}', 'Hola'], null)).toEqual(['Hola']);
+  });
+});

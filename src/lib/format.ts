@@ -23,3 +23,11 @@ export const bs = (n: number): string =>
 /** Precio en Bs = tasa BCV × precio transferencia (redondeado al céntimo). */
 export const toBs = (usdPrice: number | null | undefined, tasa: number | null | undefined): number | null =>
   usdPrice == null || !tasa || !(Number(usdPrice) > 0) ? null : Math.round(Number(usdPrice) * tasa * 100) / 100;
+
+/** Mensajes de la barra superior: {tasa} se cambia por la tasa BCV del día; sin tasa, ese mensaje no se muestra. */
+export const TASA_TAG = '{tasa}';
+export function fillAvisos(avisos: string[], tasaBcv: number | null | undefined): string[] {
+  return avisos
+    .map((a) => (a.includes(TASA_TAG) ? (tasaBcv ? a.split(TASA_TAG).join(bs(tasaBcv)) : '') : a))
+    .filter(Boolean);
+}

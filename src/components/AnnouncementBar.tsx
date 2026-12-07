@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { fillAvisos } from '../lib/format';
 import { useRates } from '../lib/rates';
 
 const DEFAULT = ['🚚 Envíos a toda Venezuela por MRW y ZOOM'];
@@ -47,7 +48,7 @@ export function Marquee({ items, segundos }: { items: string[]; segundos: number
 /** Barra superior fija: los mensajes que el admin escribe en Ajustes corren de derecha a izquierda. */
 export default function AnnouncementBar() {
   const rates = useRates();
-  const avisos = rates ? rates.avisos : DEFAULT;
+  const avisos = rates ? fillAvisos(rates.avisos, rates.tasa_bcv) : DEFAULT;
   if (!avisos.length) return null;
   return (
     <div className="barra-aviso">

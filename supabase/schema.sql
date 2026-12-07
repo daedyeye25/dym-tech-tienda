@@ -144,7 +144,7 @@ alter table public.rates add column if not exists krece_on boolean not null defa
 alter table public.rates add column if not exists cashea_on boolean not null default true;
 -- Mensajes de la barra superior: rotan en la tienda; el admin los agrega, edita o borra en Ajustes.
 alter table public.rates add column if not exists avisos text[] not null
-  default array['✨ ¡Aceptamos Krece y Cashea! Llévatelo hoy y paga a cuotas', '📱 Estrena teléfono con Krece desde 30 % de inicial', '🚚 Envíos a toda Venezuela por MRW y ZOOM', '💵 Paga por transferencia, divisa o USDT', '🏬 Retira tu pedido en nuestra tienda en Yaritagua', '💬 ¿Dudas? Escríbenos por WhatsApp y te atendemos al instante', '⚡ DYM TECH: somos más que tecnología'];
+  default array['💱 Tasa BCV del día: {tasa}', '✨ ¡Aceptamos Krece y Cashea! Llévatelo hoy y paga a cuotas', '📱 Estrena teléfono con Krece desde 30 % de inicial', '🚚 Envíos a toda Venezuela por MRW y ZOOM', '💵 Paga por transferencia, divisa o USDT', '🏬 Retira tu pedido en nuestra tienda en Yaritagua', '💬 ¿Dudas? Escríbenos por WhatsApp y te atendemos al instante', '⚡ DYM TECH: somos más que tecnología'];
 -- Segundos que se ve cada mensaje antes de pasar al siguiente.
 alter table public.rates add column if not exists avisos_segundos smallint not null default 4 check (avisos_segundos between 2 and 30);
 alter table public.rates drop constraint if exists rates_avisos_check;

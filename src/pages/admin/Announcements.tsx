@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Marquee } from '../../components/AnnouncementBar';
+import { bs, fillAvisos, TASA_TAG } from '../../lib/format';
 import { clearRatesCache, fetchRates, saveAvisos } from '../../lib/rates';
 
 const MAX = 12;
@@ -10,6 +11,7 @@ const VELOCIDADES: [number, string][] = [[2, 'Muy rápida'], [3, 'Rápida'], [4,
 export default function Announcements() {
   const [items, setItems] = useState<string[] | null>(null);
   const [segundos, setSegundos] = useState(4);
+  const [tasa, setTasa] = useState<number | null>(null);
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -20,6 +22,7 @@ export default function Announcements() {
       .then((r) => {
         setItems(r.avisos.length ? r.avisos : ['']);
         setSegundos(r.avisos_segundos);
+        setTasa(r.tasa_bcv);
         setSaved(JSON.stringify([r.avisos, r.avisos_segundos]));
       })
       .catch((e: Error) => setMsg({ ok: false, text: e.message }));
@@ -68,7 +71,7 @@ export default function Announcements() {
       {items && (
         <div className="stack caja-precios">
           <div className="barra-aviso vista-previa">
-            {clean.length ? <Marquee items={clean} segundos={segundos} /> : <p className="barra-aviso-vacia">Sin mensajes: la barra no se muestra</p>}
+            {clean.length ? <Marquee items={(fillAvisos(clean, tasa).length ? fillAvisos(clean, tasa) : clean)} segundos={segundos} /> : <p className="barra-aviso-vacia">Sin mensajes: la barra no se muestra</p>}
           </div>
           {items.map((a, i) => (
             <div className="aviso-fila" key={i}>
@@ -79,9 +82,15 @@ export default function Announcements() {
               <button type="button" className="btn btn-secundario btn-chico" aria-label={`Eliminar mensaje ${i + 1}`} onClick={() => remove(i)}>✕</button>
             </div>
           ))}
-          <button type="button" className="btn btn-secundario" style={{ justifySelf: 'start' }} disabled={items.length >= MAX} onClick={() => setItems((l) => l && [...l, ''])}>
-            + Agregar mensaje
-          </button>
+          <div className="row">
+            <button type="button" className="btn btn-secundario" disabled={items.length >= MAX} onClick={() => setItems((l) => l && [...l.filter((x, i, a) => x.trim() || i < a.length - 1), ''])}>
+              + Agregar mensaje
+            </button>
+            <button type="button" className="btn btn-secundario" disabled={items.length >= MAX || items.some((a) => a.includes(TASA_TAG))} onClick={() => setItems((l) => l && [...l.filter((x) => x.trim()), `💱 Tasa BCV del día: ${TASA_TAG}`])}>
+              + Agregar tasa BCV del día
+            </button>
+          </div>
+          <p className="small muted">El texto <b>{TASA_TAG}</b> se cambia solo por la tasa BCV de hoy{tasa ? ` (ahora: ${bs(tasa)})` : ''}. La tasa se actualiza sola cada 30 minutos. Puedes ponerlo dentro de cualquier frase, por ejemplo: "Dólar BCV hoy: {TASA_TAG}".</p>
           <div className="campo">
             <label htmlFor="velocidad">Velocidad del texto</label>
             <select id="velocidad" className="input" style={{ maxWidth: 240 }} value={segundos} onChange={(e) => setSegundos(Number(e.target.value))}>
