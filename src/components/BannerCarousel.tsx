@@ -22,7 +22,7 @@ export function Slide({ b, eager = false }: { b: Pick<Banner, 'title' | 'subtitl
       </div>
       <div className="banner-foto">
         {b.image ? (
-          <img src={largeUrl(b.image)} alt="" loading={eager ? 'eager' : 'lazy'} />
+          <img src={largeUrl(b.image)} alt="" loading="eager" fetchPriority={eager ? 'high' : 'low'} />
         ) : (
           <img className="banner-logo" src={b.theme === 'claro' ? './logo-horizontal-oscuro.png' : './logo-horizontal.png'} alt="" />
         )}
