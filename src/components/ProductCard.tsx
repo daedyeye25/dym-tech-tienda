@@ -21,11 +21,12 @@ export function Placeholder() {
 export default function ProductCard({ p, variants = 1 }: { p: ProductListItem; variants?: number }) {
   const [added, setAdded] = useState(false);
   const soldOut = isSoldOut(p.stock);
-  const img = p.images?.[0];
+  // En un grupo de variantes, la tarjeta usa la imagen del grupo (si el admin puso una).
+  const img = variants > 1 && p.variant_image ? p.variant_image : p.images?.[0];
   const hasOffer = p.price_offer !== null && p.price_max !== null && Number(p.price_offer) < Number(p.price_max);
 
   function add() {
-    cart.add({ code: p.code, name: p.name, stock: Number(p.stock), price_max: p.price_max, price_offer: p.price_offer, thumb: img?.thumb });
+    cart.add({ code: p.code, name: p.name, stock: Number(p.stock), price_max: p.price_max, price_offer: p.price_offer, thumb: p.images?.[0]?.thumb });
     if (soldOut) logEvent('consulta', p.name, { code: p.code });
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);

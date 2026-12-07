@@ -550,3 +550,7 @@ h1, h2 { letter-spacing: 0.03em; }
 .btn-whatsapp { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: transparent; color: #128c4a; border: 1.5px solid #25d366; text-decoration: none; }
 .btn-whatsapp:hover { background: #25d366; color: #fff; }
 @media (max-width: 480px) { .whatsapp-flotante { right: 12px; padding: 12px 14px 12px 12px; font-size: 0.85rem; } }
+
+/* Variantes con miniatura de su foto */
+.variante { display: inline-flex; align-items: center; gap: 6px; }
+.variante-mini { width: 24px; height: 24px; object-fit: contain; border-radius: 6px; background: var(--blanco); border: 1px solid var(--borde); }

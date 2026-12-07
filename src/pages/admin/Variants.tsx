@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { fetchAllProducts, saveVariantGroup, updateProduct } from '../../lib/admin';
 import { MAX_IMAGES, compressImage, copyImages, deleteProductImage, thumbUrl, uploadCompressed } from '../../lib/images';
 import { isSoldOut } from '../../lib/format';
-import type { Product } from '../../lib/types';
+import type { Product, ProductImage } from '../../lib/types';
 import { byLabel, findCandidates, suggestGroupName, suggestLabels } from '../../lib/variants';
 import { parseCodes } from './SameImage';
 
@@ -20,13 +20,27 @@ interface Form {
   replacePhotos: boolean;
   sameDescription: boolean;
   description: string;
+  groupImage: ProductImage | null; // imagen actual del grupo (la de la tarjeta del catálogo)
+  originalGroupImage: ProductImage | null;
+  groupFrom: string; // código de la variante cuya foto se usará como imagen del grupo
+  groupFile: File | null; // o una imagen subida ahora
 }
+
+const GROUP_FOLDER = 'grupos';
 
 interface Member {
   code: string;
   name: string;
   label: string;
   note: string; // aviso: sin fotos, oculto, agotado, de otro grupo...
+}
+
+function GroupPreview({ form, byCode }: { form: Form; byCode: Map<string, Product> }) {
+  const url = useMemo(() => (form.groupFile ? URL.createObjectURL(form.groupFile) : ''), [form.groupFile]);
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  const from = form.groupFrom ? byCode.get(form.groupFrom)?.images[0] : null;
+  const src = url || (from ? thumbUrl(from) : form.groupImage ? thumbUrl(form.groupImage) : '');
+  return src ? <img src={src} alt="Imagen del grupo" /> : null;
 }
 
 /** Agrupa productos casi iguales para que la tienda muestre una sola tarjeta con botones de variante. */
@@ -83,6 +97,10 @@ export default function Variants() {
       replacePhotos: false,
       sameDescription: false,
       description: found.find((p) => p.description.trim())?.description ?? '',
+      groupImage: found.find((p) => p.variant_group === g && p.variant_image)?.variant_image ?? null,
+      originalGroupImage: found.find((p) => p.variant_group === g && p.variant_image)?.variant_image ?? null,
+      groupFrom: '',
+      groupFile: null,
     });
     setAddCode('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -135,7 +153,19 @@ export default function Variants() {
     try {
       const keep = form.members.length >= 2 ? form.members : [];
       const removed = [...new Set([...form.original, ...form.members.map((m) => m.code)])].filter((c) => !keep.some((m) => m.code === c));
-      await saveVariantGroup(form.group, form.name, keep, removed);
+      // Imagen del grupo: una subida ahora, la foto de una variante (se copia) o la que ya tenía.
+      let groupImage: ProductImage | null = keep.length ? form.groupImage : null;
+      if (keep.length && form.groupFile) {
+        setProgress('Imagen del grupo…');
+        groupImage = await uploadCompressed(GROUP_FOLDER, await compressImage(form.groupFile));
+      } else if (keep.length && form.groupFrom) {
+        setProgress('Imagen del grupo…');
+        const src = byCode.get(form.groupFrom)?.images[0];
+        if (src) [groupImage] = await copyImages(GROUP_FOLDER, [src]);
+      }
+      await saveVariantGroup(form.group, form.name, keep, removed, groupImage);
+      const old = form.originalGroupImage;
+      if (old && old.thumb !== groupImage?.thumb && old.thumb.startsWith(`${GROUP_FOLDER}/`)) await deleteProductImage(old).catch(() => undefined);
       if (keep.length) await applyShared(form, keep);
       setMsg(keep.length ? `Grupo "${form.name}" guardado con ${keep.length} variantes.` : 'Grupo deshecho.');
       setForm(null);
@@ -192,7 +222,29 @@ export default function Variants() {
           </div>
 
           <fieldset className="stack" style={{ border: '1px solid var(--borde)', borderRadius: 10, padding: 12 }}>
-            <legend className="small"><b>Fotos</b></legend>
+            <legend className="small"><b>Imagen del grupo</b></legend>
+            <p className="small muted" style={{ margin: 0 }}>Es la que se ve en la tarjeta del catálogo y de la portada. Al escoger una variante en la página del producto, se muestra la imagen de esa variante. Sin imagen del grupo, la tarjeta usa la foto de la primera variante.</p>
+            <div className="banner-foto-opciones">
+              {(form.groupFile || form.groupFrom || form.groupImage) ? (
+                <GroupPreview form={form} byCode={byCode} />
+              ) : <span className="small muted">Sin imagen del grupo.</span>}
+              <label className="btn btn-secundario btn-chico">
+                Subir imagen
+                <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setForm({ ...form, groupFile: f, groupFrom: '' }); e.target.value = ''; }} />
+              </label>
+              {(form.groupFile || form.groupFrom || form.groupImage) && <button type="button" className="btn btn-secundario btn-chico" onClick={() => setForm({ ...form, groupFile: null, groupFrom: '', groupImage: null })}>Quitar</button>}
+            </div>
+            <label className="row small">
+              O usar la foto de
+              <select className="input" style={{ width: 'auto' }} value={form.groupFrom} onChange={(e) => setForm({ ...form, groupFrom: e.target.value, groupFile: null })}>
+                <option value="">— elegir variante —</option>
+                {form.members.filter((m) => byCode.get(m.code)?.images.length).map((m) => <option key={m.code} value={m.code}>{m.label || m.code} · {m.code}</option>)}
+              </select>
+            </label>
+          </fieldset>
+
+          <fieldset className="stack" style={{ border: '1px solid var(--borde)', borderRadius: 10, padding: 12 }}>
+            <legend className="small"><b>Fotos de las variantes</b></legend>
             <label className="row small"><input type="radio" checked={form.photoMode === 'nada'} onChange={() => setForm({ ...form, photoMode: 'nada' })} /> Cada uno mantiene sus fotos</label>
             <label className="row small">
               <input type="radio" checked={form.photoMode === 'copiar'} onChange={() => setForm({ ...form, photoMode: 'copiar' })} /> Usar las fotos de

@@ -33,8 +33,8 @@ export const shareLink = (p: ShareProduct) => `${WA}?text=${encodeURIComponent(s
 /** Conversación con la tienda; si el cliente está viendo un producto, el mensaje lo menciona. */
 export function contactLink(product?: { code: string; name: string } | null): string {
   const text = product
-    ? `¡Hola ${STORE.name}! 👋 Estoy viendo su tienda en línea y me interesa este producto:\n*${product.name}* (Cód. ${product.code})\n${productUrl(product.code)}\n\n¿Me pueden dar más información?`
-    : `¡Hola ${STORE.name}! 👋 Estoy viendo su tienda en línea y quisiera más información, por favor.`;
+    ? `¡Hola ${STORE.name}! 😊 Vi su tienda web y me interesa este producto:\n*${product.name}* (Cód. ${product.code})\n${productUrl(product.code)}\n\n¿Me ayudan a escoger y me dan más información?`
+    : `¡Hola ${STORE.name}! 😊 Vi su tienda web y quiero que me ayuden a escoger el producto ideal para mí.`;
   return `${WA}?phone=${STORE.whatsapp}&text=${encodeURIComponent(text)}`;
 }
 

@@ -78,6 +78,11 @@ alter table public.products add column if not exists cashea boolean not null def
 alter table public.products add column if not exists variant_group text;
 alter table public.products add column if not exists variant_label text not null default '';
 alter table public.products add column if not exists variant_name text not null default '';
+-- Imagen del grupo (la misma en todas las variantes): es la que se ve en la tarjeta del catálogo.
+alter table public.products add column if not exists variant_image jsonb;
+alter table public.products drop constraint if exists products_variant_image_check;
+alter table public.products add constraint products_variant_image_check
+  check (variant_image is null or (jsonb_typeof(variant_image) = 'object' and variant_image ? 'thumb' and variant_image ? 'large'));
 create index if not exists products_variant_group_idx on public.products (variant_group) where variant_group is not null;
 
 create index if not exists products_category_idx on public.products (category);

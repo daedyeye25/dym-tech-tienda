@@ -30,12 +30,13 @@ export interface Product {
   variant_group: string | null; // productos con el mismo grupo son variantes entre sí
   variant_label: string; // texto del botón de la variante, p. ej. "32GB"
   variant_name: string; // nombre del grupo que se muestra en la tienda, p. ej. "MEMORIA SD MICRODRIVE"
+  variant_image: ProductImage | null; // imagen del grupo (tarjeta del catálogo); igual en todas sus variantes
   in_last_upload: boolean;
   updated_at: string;
 }
 
 /** Columnas que necesita el catálogo (sin descripción ni specs para pesar menos). */
 export const LIST_COLUMNS =
-  'code,name,category,stock,price_max,price_offer,brand,images,featured,visible,name_review,krece,cashea,variant_group,variant_label,variant_name,in_last_upload,updated_at' as const;
+  'code,name,category,stock,price_max,price_offer,brand,images,featured,visible,name_review,krece,cashea,variant_group,variant_label,variant_name,variant_image,in_last_upload,updated_at' as const;
 
 export type ProductListItem = Omit<Product, 'description' | 'specs' | 'previous_name'>;

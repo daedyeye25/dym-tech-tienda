@@ -34,8 +34,9 @@ export default function ProductPage() {
   }, [p, variants.length]);
 
   useEffect(() => {
-    setP(undefined);
     setActive(0);
+    // Al cambiar de variante se deja la página como está hasta que llegue la nueva (sin parpadeo de "Cargando…").
+    setP((prev) => (prev && prev.variant_group ? prev : undefined));
     fetchProduct(code).then(setP).catch((e: Error) => setError(e.message));
   }, [code]);
 
@@ -67,7 +68,9 @@ export default function ProductPage() {
 
   const soldOut = isSoldOut(p.stock);
   const available = Math.max(0, (soldOut ? CONSULTA_MAX : maxUnits(p.stock)) - inCart);
-  const img = p.images[active];
+  // Mientras llega la variante elegida, ya se muestra su foto (viene en la lista de variantes).
+  const pending = code !== p.code ? variants.find((v) => v.code === code) : undefined;
+  const img = pending ? pending.images[0] : p.images[active];
 
   function add() {
     const total = cart.add(
@@ -122,10 +125,11 @@ export default function ProductPage() {
                     key={v.code}
                     to={`/producto/${encodeURIComponent(v.code)}`}
                     replace
-                    className={`pastilla variante${v.code === p.code ? ' activa' : ''}${isSoldOut(v.stock) ? ' variante-agotada' : ''}`}
-                    aria-current={v.code === p.code ? 'true' : undefined}
+                    className={`pastilla variante${v.code === code ? ' activa' : ''}${isSoldOut(v.stock) ? ' variante-agotada' : ''}`}
+                    aria-current={v.code === code ? 'true' : undefined}
                     title={isSoldOut(v.stock) ? 'Agotado' : undefined}
                   >
+                    {v.images[0] && <img className="variante-mini" src={thumbUrl(v.images[0])} alt="" loading="lazy" width="24" height="24" />}
                     {v.variant_label || v.name}
                   </Link>
                 ))}
