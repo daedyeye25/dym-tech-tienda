@@ -8,6 +8,8 @@ export interface Rates {
   tasa_bcv_at?: string | null;
   krece_on: boolean; // interruptor general de Krece en la tienda
   cashea_on: boolean; // interruptor general de Cashea
+  avisos: string[]; // mensajes que rotan en la barra superior
+  avisos_segundos: number; // segundos que se ve cada mensaje
   updated_at?: string;
 }
 
@@ -16,9 +18,9 @@ let cache: Promise<Rates> | null = null;
 /** Tasas para Krece/Cashea. Se piden una vez por visita. */
 export function fetchRates(): Promise<Rates> {
   cache ??= (async () => {
-    const { data, error } = await supabase.from('rates').select('usdt,bcv,tasa_bcv,tasa_bcv_at,krece_on,cashea_on,updated_at').maybeSingle();
+    const { data, error } = await supabase.from('rates').select('usdt,bcv,tasa_bcv,tasa_bcv_at,krece_on,cashea_on,avisos,avisos_segundos,updated_at').maybeSingle();
     if (error) throw error;
-    return { usdt: data?.usdt != null ? Number(data.usdt) : null, bcv: data?.bcv != null ? Number(data.bcv) : null, tasa_bcv: data?.tasa_bcv != null ? Number(data.tasa_bcv) : null, tasa_bcv_at: data?.tasa_bcv_at, krece_on: data?.krece_on !== false, cashea_on: data?.cashea_on !== false, updated_at: data?.updated_at };
+    return { usdt: data?.usdt != null ? Number(data.usdt) : null, bcv: data?.bcv != null ? Number(data.bcv) : null, tasa_bcv: data?.tasa_bcv != null ? Number(data.tasa_bcv) : null, tasa_bcv_at: data?.tasa_bcv_at, krece_on: data?.krece_on !== false, cashea_on: data?.cashea_on !== false, avisos: Array.isArray(data?.avisos) ? data.avisos.filter((a: unknown) => typeof a === 'string' && a.trim()) : [], avisos_segundos: Number(data?.avisos_segundos) || 4, updated_at: data?.updated_at };
   })().catch((e) => {
     cache = null;
     throw e;
@@ -59,4 +61,12 @@ export async function setFinancingEnabled(patch: Partial<Pick<Rates, 'krece_on' 
 /** Krece/Cashea que realmente se muestran: marcados en el producto y encendidos en la tienda. */
 export function activeFinancing(p: { krece: boolean; cashea: boolean }, r: Pick<Rates, 'krece_on' | 'cashea_on'> | null) {
   return { krece: !!r && p.krece && r.krece_on, cashea: !!r && p.cashea && r.cashea_on };
+}
+
+/** Guarda los mensajes de la barra superior (vacíos se descartan). */
+export async function saveAvisos(avisos: string[], segundos: number): Promise<void> {
+  const clean = avisos.map((a) => a.trim()).filter(Boolean);
+  const { error } = await supabase.from('rates').update({ avisos: clean, avisos_segundos: Math.round(segundos) }).eq('id', true);
+  if (error) throw error;
+  clearRatesCache();
 }

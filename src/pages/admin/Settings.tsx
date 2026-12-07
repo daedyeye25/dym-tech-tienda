@@ -3,6 +3,7 @@ import { getSettings, setNewProductsVisible } from '../../lib/admin';
 import { financedPrice } from '../../lib/krece';
 import { fetchRates, saveRates } from '../../lib/rates';
 import { bs, toBs, usd } from '../../lib/format';
+import Announcements from './Announcements';
 
 /** 01/12/2026 20:05 (24 h, sin a. m./p. m.) */
 const shortDate = (iso: string) =>
@@ -105,6 +106,7 @@ export default function Settings() {
   return (
     <section className="stack" style={{ maxWidth: 640 }}>
       <h1>Ajustes</h1>
+      <Announcements />
       <RatesForm />
       <h2>Productos nuevos</h2>
       {value !== null && (

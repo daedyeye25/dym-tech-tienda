@@ -343,7 +343,6 @@ h1, h2 { letter-spacing: 0.03em; }
 /* Cabecera con el azul de la marca (pedido de Daniel) */
 .barra-aviso { background: #06131c; }
 .header-inner { background: var(--marino); }
-.header > .header-inner { max-width: none; }
 .header { background: var(--marino); border-bottom: 0; }
 .header-nav a { color: var(--blanco); }
 .header-nav a:hover { background: rgba(255, 255, 255, 0.1); }
@@ -420,3 +419,18 @@ h1, h2 { letter-spacing: 0.03em; }
   .catalogo-resultados .grilla { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 1180px) { .catalogo-resultados .grilla { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Barra superior con mensajes que rotan (pedido de Daniel) */
+.barra-aviso { overflow: hidden; }
+.barra-aviso-marco { height: 1.3em; display: grid; place-items: center; }
+.barra-aviso-texto { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.barra-aviso-texto.entra { animation: aviso-entra 0.5s ease-out; }
+@keyframes aviso-entra { from { transform: translateY(110%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .barra-aviso-texto.entra { animation: none; } }
+.vista-previa { border-radius: 8px; }
+.aviso-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 6px; align-items: center; }
+.aviso-num { font-weight: 800; color: var(--texto-2); font-size: 0.8rem; width: 18px; text-align: right; }
+@media (max-width: 639px) {
+  .barra-aviso-marco { height: 2.6em; }
+  .barra-aviso-texto { white-space: normal; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; }
+}

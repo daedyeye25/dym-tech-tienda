@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useCartCount } from '../lib/cart';
+import AnnouncementBar from './AnnouncementBar';
 import { categoriesOf, useCatalog } from '../lib/useCatalog';
 
 export default function Header() {
@@ -21,9 +22,7 @@ export default function Header() {
 
   return (
     <>
-      <div className="barra-aviso">
-        <div className="contenedor">🚚 Envíos a toda Venezuela<span className="hide-sm"> por MRW y ZOOM · Retiro en tienda en Yaritagua</span></div>
-      </div>
+      <AnnouncementBar />
       <header className="header">
         <div className="contenedor header-inner">
           <Link to="/" className="header-logo" aria-label="DYM TECH, ir al inicio">
