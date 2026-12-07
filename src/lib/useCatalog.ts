@@ -17,7 +17,14 @@ export function useCatalog() {
   return { data, error, loading: !data && !error };
 }
 
-/** Categorías presentes en los productos, en orden alfabético. */
+/** Categoría principal de la tienda (pedido de Daniel): va primero en menús y en la portada. */
+export const MAIN_CATEGORY = 'Teléfonos';
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const isMainCategory = (c: string) => fold(c) === fold(MAIN_CATEGORY);
+
+/** Categorías presentes en los productos: la principal primero y el resto en orden alfabético. */
 export function categoriesOf(list: ProductListItem[]): string[] {
-  return [...new Set(list.map((p) => p.category))].sort((a, b) => a.localeCompare(b, 'es'));
+  return [...new Set(list.map((p) => p.category))].sort(
+    (a, b) => Number(isMainCategory(b)) - Number(isMainCategory(a)) || a.localeCompare(b, 'es'),
+  );
 }

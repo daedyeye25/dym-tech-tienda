@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import { groupSizes, onePerGroup } from '../lib/variants';
 import { isSoldOut } from '../lib/format';
-import { categoriesOf, useCatalog } from '../lib/useCatalog';
+import { categoriesOf, isMainCategory, useCatalog } from '../lib/useCatalog';
 
 const icon = (d: string) => (
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -30,8 +30,9 @@ export default function Home() {
       .sort((a, b) => Number(b.price_max) - Number(b.price_offer) - (Number(a.price_max) - Number(a.price_offer)));
     // Un apartado por categoría: hasta 4 productos con stock (una tarjeta por grupo de variantes).
     const byCategory = categoriesOf(list)
-      .map((c) => ({ category: c, items: onePerGroup(available.filter((p) => p.category === c)).slice(0, 4) }))
+      .map((c) => ({ category: c, items: onePerGroup(available.filter((p) => p.category === c)).slice(0, isMainCategory(c) ? 8 : 4) }))
       .filter((s) => s.items.length > 0);
+    // Teléfonos es lo principal: su apartado va primero, justo después de Destacados, y muestra más productos.
     return { featured, offers: onePerGroup(offers).slice(0, 8), categories: categoriesOf(list), sizes: groupSizes(list), byCategory };
   }, [data]);
 
@@ -97,7 +98,7 @@ export default function Home() {
           <section className="seccion" aria-labelledby={`t-c${i}`} key={category}>
             <div className="seccion-titulo">
               <h2 id={`t-c${i}`}>{category}</h2>
-              <Link to={`/catalogo?cat=${encodeURIComponent(category)}`}>Ver todo</Link>
+              <Link to={`/catalogo?cat=${encodeURIComponent(category)}`}>{isMainCategory(category) ? 'Ver todos' : 'Ver todo'}</Link>
             </div>
             <div className="grilla">{items.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
           </section>
