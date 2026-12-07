@@ -340,3 +340,16 @@ h1, h2 { letter-spacing: 0.03em; }
 .solo-movil { display: inline-flex; }
 @media (min-width: 760px) { .solo-movil { display: none !important; } }
 @media (max-width: 520px) { .beneficios-grid { gap: 2px 8px; } .beneficio-icono { width: 36px; height: 36px; border-radius: 10px; } .beneficio-icono svg { width: 20px; height: 20px; } }
+/* Cabecera con el azul de la marca (pedido de Daniel) */
+.barra-aviso { background: #06131c; }
+.header-inner { background: var(--marino); }
+.header > .header-inner { max-width: none; }
+.header { background: var(--marino); border-bottom: 0; }
+.header-nav a { color: var(--blanco); }
+.header-nav a:hover { background: rgba(255, 255, 255, 0.1); }
+.header-buscar { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.18); color: #c9d6e2; }
+.header-buscar input { color: var(--blanco); }
+.header-buscar input::placeholder { color: #a9bccd; }
+.header-buscar:focus-within { background: var(--blanco); color: var(--texto-2); }
+.header-buscar:focus-within input { color: var(--texto); }
+.menu-categorias { border-top: 0; border-bottom: 1px solid var(--borde); }

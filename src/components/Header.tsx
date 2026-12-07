@@ -27,7 +27,7 @@ export default function Header() {
       <header className="header">
         <div className="contenedor header-inner">
           <Link to="/" className="header-logo" aria-label="DYM TECH, ir al inicio">
-            <img src="./logo-horizontal-oscuro.png" alt="DYM TECH" width="135" height="40" />
+            <img src="./logo-horizontal.png" alt="DYM TECH" width="135" height="40" />
           </Link>
           {!isAdmin && (
             <form className="header-buscar" role="search" onSubmit={search}>
