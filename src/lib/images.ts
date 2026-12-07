@@ -73,7 +73,7 @@ export async function compressImage(file: Blob): Promise<CompressedImage> {
 
 /** Banners de la portada: imagen ancha para computador (1920 px) o para celular (800 px). */
 export const BANNER_SIZES = {
-  desktop: { width: 1920, height: 450, label: '1920 × 450 px' },
+  desktop: { width: 1920, height: 450, label: "1920 × 450 px" },
   mobile: { width: 800, height: 500, label: '800 × 500 px' },
 } as const;
 

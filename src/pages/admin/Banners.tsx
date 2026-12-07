@@ -35,6 +35,7 @@ export default function Banners() {
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [notes, setNotes] = useState<{ desktop: string; mobile: string }>({ desktop: '', mobile: '' });
 
   useEffect(() => {
     fetchAllBanners().then(setList).catch((e: Error) => setMsg({ ok: false, text: e.message }));
@@ -48,6 +49,7 @@ export default function Banners() {
   function edit(b: Banner | null, mode: BannerMode = 'texto') {
     setMsg(null);
     setCode('');
+    setNotes({ desktop: '', mobile: '' });
     setForm(b
       ? { id: b.id, title: b.title, subtitle: b.subtitle, button_text: b.button_text, link: b.link, theme: b.theme, active: b.active, image: b.image, originalImage: b.image, mode: b.mode, mobile: b.image_mobile, originalMobile: b.image_mobile }
       : mode === 'imagen' ? { ...EMPTY, mode, title: '', button_text: '', link: '/catalogo' } : { ...EMPTY });
@@ -60,6 +62,19 @@ export default function Banners() {
     if (!file || !form) return;
     setBusy('Subiendo imagen…');
     try {
+      if (form.mode === 'imagen') {
+        const bmp = await createImageBitmap(file);
+        const want = BANNER_SIZES[kind];
+        const exact = bmp.width === want.width && bmp.height === want.height;
+        const ratioOk = Math.abs(bmp.width / bmp.height - want.width / want.height) < 0.03;
+        const text = exact
+          ? `✓ Tu imagen mide ${bmp.width} × ${bmp.height} px: medidas exactas.`
+          : ratioOk
+            ? `✓ Tu imagen mide ${bmp.width} × ${bmp.height} px: tiene la proporción correcta y se ajusta sola.`
+            : `⚠ Tu imagen mide ${bmp.width} × ${bmp.height} px y no tiene la proporción pedida. La tienda la recorta para llenar el banner. Lo ideal: ${want.label}.`;
+        bmp.close();
+        setNotes((n) => ({ ...n, [kind]: text }));
+      }
       const img = form.mode === 'imagen' ? await uploadCompressed(BANNER_FOLDER, await compressBanner(file, kind)) : await uploadProductImage(BANNER_FOLDER, file);
       if (kind === 'desktop') {
         if (form.image && form.image !== form.originalImage) await deleteBannerImage(form.image);
@@ -204,14 +219,15 @@ export default function Banners() {
           {form.mode === 'imagen' ? (
             <div className="stack">
               <div className="guia-tamano">
-                <b>Tamaño sugerido</b>
-                <span>🖥️ Computador: <b>{BANNER_SIZES.desktop.label}</b> (horizontal, formato ancho). El banner ocupa todo el ancho de la pantalla. Deja lo importante en el centro, porque en pantallas más angostas se recortan los lados.</span>
-                <span>📱 Celular (opcional): <b>{BANNER_SIZES.mobile.label}</b>. Si no la subes, en el celular se usa la del computador recortada.</span>
-                <span className="muted">Formatos JPG, PNG o WebP. La tienda la comprime sola para que cargue rápido.</span>
+                <b>Medidas exactas de la imagen (ancho × alto)</b>
+                <span>🖥️ Para computador: <b>{BANNER_SIZES.desktop.width} × {BANNER_SIZES.desktop.height} píxeles</b></span>
+                <span>📱 Para celular (opcional): <b>{BANNER_SIZES.mobile.width} × {BANNER_SIZES.mobile.height} píxeles</b></span>
+                <span className="muted">Con esas medidas se ve completa, sin recortes ni estirones. En computadores con pantalla de menos de 1200 px de ancho se recortan un poco los lados, así que deja lo importante en el centro. Si no subes la de celular, el celular usa la del computador recortada. Formatos: JPG, PNG o WebP; la tienda la comprime sola.</span>
               </div>
               <div className="imagen-slot">
-                <b>Imagen para computador</b>
+                <b>Imagen para computador ({BANNER_SIZES.desktop.label})</b>
                 {form.image && <img className="previa" src={thumbUrl(form.image)} alt="Imagen para computador" />}
+                {notes.desktop && form.image && <span className={`nota-medidas ${notes.desktop.startsWith('✓') ? 'ok' : 'aviso-medidas'}`}>{notes.desktop}</span>}
                 <div className="row">
                   <label className="btn btn-secundario btn-chico">
                     {form.image ? 'Cambiar imagen' : 'Subir imagen'}
@@ -221,8 +237,9 @@ export default function Banners() {
                 </div>
               </div>
               <div className="imagen-slot">
-                <b>Imagen para celular (opcional)</b>
+                <b>Imagen para celular, opcional ({BANNER_SIZES.mobile.label})</b>
                 {form.mobile && <img className="previa" src={thumbUrl(form.mobile)} alt="Imagen para celular" />}
+                {notes.mobile && form.mobile && <span className={`nota-medidas ${notes.mobile.startsWith('✓') ? 'ok' : 'aviso-medidas'}`}>{notes.mobile}</span>}
                 <div className="row">
                   <label className="btn btn-secundario btn-chico">
                     {form.mobile ? 'Cambiar imagen' : 'Subir imagen'}

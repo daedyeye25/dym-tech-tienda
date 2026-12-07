@@ -524,3 +524,21 @@ h1, h2 { letter-spacing: 0.03em; }
   .carrusel-flecha.der { right: 24px; }
 }
 @media (max-width: 759px) { .banner.banner-imagen { padding: 0; } .carrusel-pista { border-radius: 0; } }
+
+/* Proporciones fijas para que las medidas pedidas en el panel sean exactas:
+   computador 1920 × 450 (se ve completa desde 1200 px de ancho de pantalla) y celular 800 × 500. */
+@media (min-width: 760px) {
+  .banner { height: 280px; }
+  .carrusel-cargando { height: 280px; }
+}
+@media (min-width: 1195px) {
+  .banner { height: auto; aspect-ratio: 1920 / 450; }
+  .carrusel-cargando { height: 23.4375vw; }
+}
+@media (max-width: 759px) {
+  .banner { height: auto; aspect-ratio: 800 / 500; max-height: 340px; }
+  .carrusel-cargando { height: 62.5vw; max-height: 340px; }
+}
+.nota-medidas { font-size: 0.82rem; }
+.nota-medidas.ok { color: var(--ok); }
+.nota-medidas.aviso-medidas { color: var(--alerta); }
