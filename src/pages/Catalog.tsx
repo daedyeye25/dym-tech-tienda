@@ -9,7 +9,6 @@ import { matches, parseQuery, relevance } from '../lib/search';
 import { categoriesOf, useCatalog } from '../lib/useCatalog';
 import { brandCounts, brandOf, filterPrice, inPriceRange, OTRAS, OTRAS_LABEL, parsePrice } from '../lib/filters';
 import { activeFinancing, useRates } from '../lib/rates';
-import { WhatsAppIcon } from '../components/FloatingWhatsApp';
 import { categoryShareLink } from '../lib/share';
 import type { ProductListItem } from '../lib/types';
 
@@ -192,7 +191,7 @@ export default function Catalog() {
         <h1>{cat || 'Catálogo'}</h1>
         {cat && (
           <a className="compartir-icono" title="Compartir categoría por WhatsApp" aria-label={`Compartir la categoría ${cat} por WhatsApp`} href={categoryShareLink(cat, data ? data.filter((p) => p.category === cat).length : undefined)} target="_blank" rel="noopener noreferrer">
-            <WhatsAppIcon size={22} />
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.6" y1="13.5" x2="15.4" y2="17.5" /><line x1="15.4" y1="6.5" x2="8.6" y2="10.5" /></svg>
           </a>
         )}
       </div>
