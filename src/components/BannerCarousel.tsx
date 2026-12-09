@@ -1,3 +1,4 @@
+import { logWhatsApp } from '../lib/stats';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Banner } from '../lib/banners';
@@ -8,7 +9,7 @@ const INTERVALO = 5500;
 function BannerLink({ link, className, children }: { link: string; className: string; children: React.ReactNode }) {
   if (!link) return <span className={className}>{children}</span>;
   if (link.startsWith('/')) return <Link to={link} className={className}>{children}</Link>;
-  return <a href={link} className={className} target="_blank" rel="noopener noreferrer">{children}</a>;
+  return <a href={link} className={className} target="_blank" rel="noopener noreferrer" onClick={() => link.includes('whatsapp.com') && logWhatsApp('banner')}>{children}</a>;
 }
 
 /** Una diapositiva: texto a la izquierda y foto a la derecha (o el logo si no tiene foto). */

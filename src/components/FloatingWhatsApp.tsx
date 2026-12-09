@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import { contactLink, useContactProduct } from '../lib/share';
+import { logWhatsApp } from '../lib/stats';
 
 export const WhatsAppIcon = ({ size = 28 }: { size?: number }) => (
   <svg viewBox="0 0 32 32" width={size} height={size} fill="currentColor" aria-hidden="true">
@@ -19,6 +20,7 @@ export default function FloatingWhatsApp() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Contáctanos por WhatsApp"
+      onClick={() => logWhatsApp('contacto', pathname.startsWith('/producto/') ? product?.code : undefined)}
     >
       <WhatsAppIcon />
       <span className="whatsapp-flotante-texto">Contáctanos</span>

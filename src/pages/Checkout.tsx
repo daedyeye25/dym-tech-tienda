@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { COURIERS, PAYMENT_METHODS, STORE, type CourierId, type PaymentId } from '../config';
 import { cart, useCart } from '../lib/cart';
 import { usd } from '../lib/format';
+import { logWhatsApp } from '../lib/stats';
 import { buildWhatsAppLink, isValidPhone, orderTotal, type ConsultaLine, type Delivery, type OrderLine, type WhatsAppLink } from '../lib/whatsapp';
 
 const ESTADOS = [
@@ -103,6 +104,7 @@ export default function Checkout() {
       f.delivery === 'pickup' ? { type: 'pickup' } : { type: 'shipping', courier: f.courier as CourierId, state: f.state, agency: f.agency };
     const link = buildWhatsAppLink(STORE.whatsapp, { customer: { name, phone, idNumber }, lines, consultas, payment: f.payment, delivery });
     setSent(link);
+    logWhatsApp('pedido');
     if (!link.tooLong) window.open(link.url, '_blank', 'noopener');
   }
 

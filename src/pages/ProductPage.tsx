@@ -8,7 +8,9 @@ import Prices from '../components/Prices';
 import Stock from '../components/Stock';
 import { Placeholder } from '../components/ProductCard';
 import { CONSULTA_MAX, cart, useCart } from '../lib/cart';
-import { logEvent } from '../lib/stats';
+import { logEvent, logView, logWhatsApp } from '../lib/stats';
+import { rememberView } from '../lib/recent';
+import RecentlyViewed from '../components/RecentlyViewed';
 import { isSoldOut, maxUnits } from '../lib/format';
 import { largeUrl, thumbUrl } from '../lib/images';
 import { fetchProduct, fetchVariants } from '../lib/products';
@@ -48,6 +50,13 @@ export default function ProductPage() {
   useEffect(() => {
     if (p?.krece || p?.cashea) fetchRates().then(setRates).catch(() => setRates(null));
   }, [p?.krece, p?.cashea]);
+
+  // Estadísticas y "Vistos recientemente".
+  useEffect(() => {
+    if (!p) return;
+    logView(p.code, p.name);
+    rememberView(p.code);
+  }, [p?.code]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (p) document.title = `${p.name} | DYM TECH`;
@@ -163,7 +172,7 @@ export default function ProductPage() {
               </button>
             </div>
           )}
-          <a className="btn btn-whatsapp" href={shareLink({ code: p.code, name: p.name, price_max: p.price_max, price_offer: p.price_offer })} target="_blank" rel="noopener noreferrer">
+          <a className="btn btn-whatsapp" href={shareLink({ code: p.code, name: p.name, price_max: p.price_max, price_offer: p.price_offer })} target="_blank" rel="noopener noreferrer" onClick={() => logWhatsApp('compartir', p.code)}>
             <WhatsAppIcon size={20} /> Compartir por WhatsApp
           </a>
           <FinancingPicker p={p} rates={rates} soldOut={soldOut} />
@@ -188,6 +197,7 @@ export default function ProductPage() {
           )}
         </div>
       </div>
+      <RecentlyViewed exclude={p.code} />
     </div>
   );
 }

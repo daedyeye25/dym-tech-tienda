@@ -10,6 +10,7 @@ import CartPage from './pages/CartPage';
 import Checkout from './pages/Checkout';
 import NotFound from './pages/NotFound';
 import { supabaseConfigured } from './lib/supabase';
+import { logVisit } from './lib/stats';
 
 // El panel (y SheetJS) se carga aparte para que la tienda pese poco.
 const Admin = lazy(() => import('./pages/admin/Admin'));
@@ -23,6 +24,9 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  useEffect(() => {
+    logVisit();
+  }, []);
   return (
     <HashRouter>
       <ScrollToTop />

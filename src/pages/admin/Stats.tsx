@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchLog, topTerms, type LogRow } from '../../lib/stats';
+import { countBy, fetchLog, topTerms, type LogRow } from '../../lib/stats';
+
+const WA_LABEL: Record<string, string> = {
+  pedido: 'Pedidos enviados',
+  contacto: 'Botón Contáctanos',
+  compartir: 'Compartir producto',
+  categoria: 'Compartir categoría',
+  banner: 'Banner (p. ej. recargas Zinli)',
+};
 
 type Range = 'hoy' | '7' | '30' | 'todo' | 'fechas';
 
@@ -51,12 +59,19 @@ export default function Stats() {
   const consultas = useMemo(() => topTerms(rows ?? [], 'consulta'), [rows]);
   const consultasTotal = useMemo(() => (rows ?? []).filter((r) => r.kind === 'consulta').length, [rows]);
 
+  const visitas = useMemo(() => (rows ?? []).filter((r) => r.kind === 'visita').length, [rows]);
+  const vistas = useMemo(() => topTerms(rows ?? [], 'vista'), [rows]);
+  const vistasTotal = useMemo(() => (rows ?? []).filter((r) => r.kind === 'vista').length, [rows]);
+  const wa = useMemo(() => (rows ?? []).filter((r) => r.kind === 'whatsapp'), [rows]);
+  const waBy = useMemo(() => countBy(wa, (r) => r.term), [wa]);
+  const pedidos = waBy.find(([k]) => k === 'pedido')?.[1] ?? 0;
+
   const RANGES: [Range, string][] = [['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días'], ['todo', 'Todo'], ['fechas', 'Elegir fechas']];
 
   return (
     <section className="stack">
       <h1>Estadísticas</h1>
-      <p className="muted">Lo que buscan los clientes en la tienda y los productos agotados por los que preguntan. Lo más reciente va primero.</p>
+      <p className="muted">Visitas, productos más vistos, clics a WhatsApp, lo que buscan los clientes y los agotados por los que preguntan. Tus propias visitas desde este equipo no cuentan.</p>
 
       <div className="row" style={{ gap: 8 }} role="group" aria-label="Periodo">
         {RANGES.map(([k, label]) => (
@@ -74,6 +89,43 @@ export default function Stats() {
       {!rows && !error && <p className="cargando">Cargando…</p>}
       {rows && (
         <>
+          <div className="kpis">
+            <div className="kpi"><b>{visitas}</b>visitas</div>
+            <div className="kpi"><b>{vistasTotal}</b>productos vistos</div>
+            <div className="kpi"><b>{wa.length}</b>clics a WhatsApp</div>
+            <div className="kpi"><b>{pedidos}</b>pedidos enviados</div>
+          </div>
+          <p className="small muted">Una visita es una persona que abre la tienda (se cuenta una vez hasta que cierra el navegador). Los conteos empezaron el 9 de diciembre de 2026.</p>
+
+          <h2 style={{ marginTop: 20 }}>Clics a WhatsApp</h2>
+          {waBy.length === 0 ? <p className="small muted">Nadie ha tocado WhatsApp en este periodo.</p> : (
+            <div className="tabla-wrap">
+              <table className="tabla">
+                <thead><tr><th>Desde dónde</th><th>Clics</th></tr></thead>
+                <tbody>{waBy.map(([k, n]) => <tr key={k}><td>{WA_LABEL[k] ?? k}</td><td>{n}</td></tr>)}</tbody>
+              </table>
+            </div>
+          )}
+
+          <h2 style={{ marginTop: 20 }}>Productos más vistos</h2>
+          {vistas.length === 0 ? <p className="small muted">Todavía no hay productos vistos en este periodo.</p> : (
+            <div className="tabla-wrap">
+              <table className="tabla">
+                <thead><tr><th>Producto</th><th>Veces</th><th>Última vez</th></tr></thead>
+                <tbody>
+                  {vistas.slice(0, 30).map((c) => (
+                    <tr key={c.code ?? c.term}>
+                      <td>{c.code ? <Link to={`/admin/productos/${encodeURIComponent(c.code)}`}>{c.code}</Link> : null} {c.term.toUpperCase()}</td>
+                      <td>{c.count}</td>
+                      <td>{when(c.last)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <h2 style={{ marginTop: 20 }}>Búsquedas y agotados</h2>
           <div className="kpis">
             <div className="kpi"><b>{searches.length}</b>búsquedas</div>
             <div className="kpi"><b>{top.length}</b>textos distintos</div>

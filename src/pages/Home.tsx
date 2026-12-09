@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import BannerCarousel from '../components/BannerCarousel';
 import { useBanners } from '../lib/banners';
 import ProductCard from '../components/ProductCard';
+import RecentlyViewed from '../components/RecentlyViewed';
 import { groupSizes, onePerGroup } from '../lib/variants';
 import { isSoldOut } from '../lib/format';
 import { categoriesOf, isMainCategory, useCatalog } from '../lib/useCatalog';
@@ -67,6 +68,8 @@ export default function Home() {
           </section>
         )}
 
+
+        <RecentlyViewed />
 
         {byCategory.map(({ category, items }, i) => (
           <section className="seccion" aria-labelledby={`t-c${i}`} key={category}>

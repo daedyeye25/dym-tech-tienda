@@ -429,6 +429,38 @@ drop policy if exists productos_admin_select on storage.objects;
 create policy productos_admin_select on storage.objects
   for select to authenticated using (bucket_id = 'productos' and public.is_admin());
 
+
+-- ---------------------------------------------------------------------
+-- Estadísticas ampliadas: visitas, productos vistos y clics a WhatsApp.
+-- ---------------------------------------------------------------------
+alter table public.search_log drop constraint if exists search_log_kind_check;
+alter table public.search_log add constraint search_log_kind_check
+  check (kind in ('busqueda', 'consulta', 'visita', 'vista', 'whatsapp'));
+
+-- ---------------------------------------------------------------------
+-- Borradores generados automáticamente (fotos de internet, descripción,
+-- marca y características). Solo el admin los ve. Nada se publica hasta
+-- que el admin lo aprueba en el panel ("Por revisar").
+-- ---------------------------------------------------------------------
+create table if not exists public.product_drafts (
+  code         text primary key references public.products (code) on delete cascade,
+  brand        text not null default '' check (length(brand) <= 60),
+  description  text not null default '' check (length(description) <= 2000),
+  specs        jsonb not null default '[]'::jsonb check (jsonb_typeof(specs) = 'array'),
+  image_urls   text[] not null default '{}' check (cardinality(image_urls) <= 4),
+  sources      text[] not null default '{}',
+  status       text not null default 'pendiente' check (status in ('pendiente', 'aprobado', 'rechazado')),
+  created_at   timestamptz not null default now(),
+  reviewed_at  timestamptz
+);
+create index if not exists product_drafts_status_idx on public.product_drafts (status);
+alter table public.product_drafts enable row level security;
+revoke all on public.product_drafts from anon, authenticated;
+grant select, insert, update, delete on public.product_drafts to authenticated;
+drop policy if exists product_drafts_admin on public.product_drafts;
+create policy product_drafts_admin on public.product_drafts
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
 -- ---------------------------------------------------------------------
 -- Después de crear tu usuario en Authentication > Users, conviértelo en
 -- admin (cambia el correo):

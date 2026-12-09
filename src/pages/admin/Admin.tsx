@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { NavLink, Route, Routes } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
+import { markAdminDevice } from '../../lib/stats';
 import Upload from './Upload';
 import ProductList from './ProductList';
 import ProductEdit from './ProductEdit';
@@ -11,10 +12,13 @@ import Settings from './Settings';
 import Variants from './Variants';
 import Stats from './Stats';
 import Banners from './Banners';
+import Review from './Review';
+import { countPendingDrafts } from '../../lib/drafts';
 
 export default function Admin() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [porRevisar, setPorRevisar] = useState(0);
 
   useEffect(() => {
     document.title = 'Administración | DYM TECH';
@@ -28,7 +32,13 @@ export default function Admin() {
       setIsAdmin(null);
       return;
     }
-    supabase.rpc('is_admin').then(({ data }) => setIsAdmin(Boolean(data)));
+    supabase.rpc('is_admin').then(({ data }) => {
+      setIsAdmin(Boolean(data));
+      if (data) {
+        markAdminDevice();
+        countPendingDrafts().then(setPorRevisar).catch(() => setPorRevisar(0));
+      }
+    });
   }, [session]);
 
   if (session === undefined) return <p className="cargando">Cargando…</p>;
@@ -47,6 +57,7 @@ export default function Admin() {
       <nav className="admin-nav" aria-label="Administración">
         <NavLink to="/admin" end>Cargar Excel</NavLink>
         <NavLink to="/admin/productos">Productos</NavLink>
+        {porRevisar > 0 && <NavLink to="/admin/revisar">Por revisar <span className="contador">{porRevisar}</span></NavLink>}
         <NavLink to="/admin/imagenes">Imágenes masivas</NavLink>
         <NavLink to="/admin/variantes">Variantes</NavLink>
         <NavLink to="/admin/banners">Banners</NavLink>
@@ -60,6 +71,7 @@ export default function Admin() {
         <Route index element={<Upload />} />
         <Route path="productos" element={<ProductList />} />
         <Route path="productos/:code" element={<ProductEdit />} />
+        <Route path="revisar" element={<Review />} />
         <Route path="imagenes" element={<BulkImages />} />
         <Route path="variantes" element={<Variants />} />
         <Route path="banners" element={<Banners />} />

@@ -561,3 +561,22 @@ h1, h2 { letter-spacing: 0.03em; }
 .btn-chico { padding: 8px 14px; font-size: 0.9rem; }
 .compartir-icono { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex: none; border-radius: 50%; background: transparent; color: var(--marino); border: 1.5px solid var(--borde); text-decoration: none; }
 .compartir-icono:hover { background: var(--marino); color: #fff; border-color: var(--marino); }
+
+/* Bandeja "Por revisar" (contenido generado automáticamente) */
+.aviso-ia { background: #eef2ff; border: 1px solid #c7d2fe; color: #1e1b4b; }
+.etiqueta-ia { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #ede9fe; color: #5b21b6; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.contador { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: var(--naranja); color: #fff; font-size: 0.75rem; font-weight: 700; text-align: center; }
+.revision-lista { display: grid; gap: 16px; }
+.revision { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; display: grid; gap: 12px; }
+.revision-hecha { opacity: 0.55; }
+.revision-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.revision-fotos { display: flex; gap: 10px; flex-wrap: wrap; }
+.revision-foto { display: grid; gap: 4px; width: 130px; margin: 0; cursor: pointer; }
+.revision-foto img { width: 130px; height: 130px; object-fit: contain; background: #fff; border: 2px solid var(--borde); border-radius: 10px; }
+.revision-foto.elegida img { border-color: var(--naranja); }
+.revision-foto.actual { cursor: default; }
+.revision-foto figcaption { font-size: 0.75rem; color: var(--texto-2); }
+.revision-campos { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .revision-campos { grid-template-columns: 1fr 2fr 2fr; } }
+.revision-campos .campo { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.texto-error { color: var(--error); }
