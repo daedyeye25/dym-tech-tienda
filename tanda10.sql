@@ -1,0 +1,10 @@
+insert into public.product_drafts (code, brand, description, specs, image_urls, sources)
+select v.* from (values
+('10010','KEMEI','Máquina para cortar cabello Kemei KM-2335 recargable e inalámbrica, con cuchilla de precisión para cortes y acabados. Incluye peines guía.','[{"k": "Marca", "v": "Kemei"}, {"k": "Modelo", "v": "KM-2335"}, {"k": "Alimentación", "v": "Recargable, inalámbrica"}]'::jsonb,array['https://raw.githubusercontent.com/daedyeye25/dym-tech-tienda/borradores/img/10010-1.jpg']::text[],array['https://www.applegadgetsbd.com/product/kemei-km-2335-professional-trimmer-for-men']::text[]),
+('07045','MARSRIVA','Mini UPS Marsriva KP4 de 10.000 mAh y 18 W. Mantiene encendido tu router, ONU o cámara durante los cortes de luz. Salidas DC de 5 V, 9 V y 12 V y USB.','[{"k": "Marca", "v": "Marsriva"}, {"k": "Modelo", "v": "KP4"}, {"k": "Capacidad", "v": "10.000 mAh"}, {"k": "Potencia", "v": "18 W"}, {"k": "Salidas", "v": "DC 5/9/12 V y USB"}]'::jsonb,array['https://raw.githubusercontent.com/daedyeye25/dym-tech-tienda/borradores/img/07045-1.jpg']::text[],array['https://www.applegadgetsbd.com/product/marsriva-kp4-smart-mini-dc-ups-for-wi-fi-router']::text[]),
+('07105','MERCUSYS','Adaptador Wi-Fi USB Mercusys MA30N AC1300 de doble banda, tamaño nano. Dale Wi-Fi rápido a tu computadora de escritorio o mejora la señal de tu laptop.','[{"k": "Marca", "v": "Mercusys"}, {"k": "Modelo", "v": "MA30N"}, {"k": "Velocidad", "v": "AC1300"}, {"k": "Bandas", "v": "2,4 GHz y 5 GHz"}, {"k": "Conexión", "v": "USB"}]'::jsonb,array['https://raw.githubusercontent.com/daedyeye25/dym-tech-tienda/borradores/img/07105-1.jpg']::text[],array['https://www.evetech.co.za/mercusys-ma30n-ac1300-nano-dual-band-wifi-usb-adapter-white/best-deal/27261']::text[])
+) as v(code, brand, description, specs, image_urls, sources)
+where exists (select 1 from public.products p where p.code = v.code)
+on conflict (code) do update set brand = excluded.brand, description = excluded.description, specs = excluded.specs,
+  image_urls = excluded.image_urls, sources = excluded.sources, status = 'pendiente', created_at = now()
+  where public.product_drafts.status = 'pendiente';
