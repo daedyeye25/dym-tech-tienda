@@ -619,3 +619,12 @@ h1, h2 { letter-spacing: 0.03em; }
 .fotos-admin img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
 .fotos-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
 .foto-oculta img { opacity: 0.4; }
+
+/* Cabecera ordenada en pantalla ancha: logo | buscador ancho | enlaces a la derecha */
+@media (min-width: 760px) {
+  .header-inner { gap: 24px; }
+  .header-buscar { flex: 1 1 auto; max-width: none; margin: 0; }
+  .header-nav { margin-left: 0; gap: 8px; flex: 0 0 auto; }
+  .header-nav .cart-link { background: rgba(255, 255, 255, 0.1); }
+  .header-nav .cart-link:hover { background: rgba(255, 255, 255, 0.2); }
+}
