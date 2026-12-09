@@ -34,8 +34,8 @@ export async function fetchPendingDrafts(): Promise<Draft[]> {
 }
 
 export async function countPendingDrafts(): Promise<number> {
-  const { count } = await supabase.from('product_drafts').select('code', { count: 'exact', head: true }).eq('status', 'pendiente');
-  return count ?? 0;
+  const { data } = await supabase.from('product_drafts').select('code').eq('status', 'pendiente').limit(5000);
+  return data?.length ?? 0;
 }
 
 export interface ApproveInput {
