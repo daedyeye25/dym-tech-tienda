@@ -1,3 +1,4 @@
+import SwipeRow from '../components/SwipeRow';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import BannerCarousel from '../components/BannerCarousel';
@@ -65,7 +66,7 @@ export default function Home() {
               <h2 id="t-dest">Destacados</h2>
               <Link to="/catalogo">Ver todo</Link>
             </div>
-            <div className="grilla carrusel">{featured.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
+            <SwipeRow>{featured.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</SwipeRow>
           </section>
         )}
 
@@ -78,7 +79,7 @@ export default function Home() {
               <h2 id={`t-c${i}`}>{category}</h2>
               <Link to={`/catalogo?cat=${encodeURIComponent(category)}`}>{isMainCategory(category) ? 'Ver todos' : 'Ver todo'}</Link>
             </div>
-            <div className="grilla carrusel">{items.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
+            <SwipeRow>{items.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</SwipeRow>
           </section>
         ))}
 
@@ -88,7 +89,7 @@ export default function Home() {
               <h2 id="t-of">Ofertas en divisa / USDT</h2>
               <Link to="/catalogo?orden=ahorro">Ver más</Link>
             </div>
-            <div className="grilla carrusel">{offers.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
+            <SwipeRow>{offers.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</SwipeRow>
           </section>
         )}
 

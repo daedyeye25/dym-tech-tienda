@@ -599,3 +599,12 @@ h1, h2 { letter-spacing: 0.03em; }
 .confianza-opinion figcaption { font-size: 0.8rem; color: var(--texto-suave, #5b6b7a); }
 @media (min-width: 800px) { .confianza { grid-template-columns: 1fr 1.4fr; } }
 .confianza-envios { margin: 0 0 12px; padding: 10px 14px; background: var(--superficie); border: 1px solid var(--borde); border-left: 4px solid var(--naranja); border-radius: 10px; }
+
+/* Flecha que avisa que la fila se desliza (solo celular) */
+.fila-desliz { position: relative; }
+.fila-flecha { display: none; }
+@media (max-width: 720px) {
+  .fila-flecha { display: flex; align-items: center; justify-content: center; position: absolute; right: 2px; top: 38%; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--borde); background: rgba(255,255,255,0.92); color: var(--marino); font-size: 1.3rem; line-height: 1; box-shadow: 0 1px 4px rgba(0,0,0,0.18); cursor: pointer; padding: 0 0 3px; animation: flecha-latido 1.8s ease-in-out infinite; }
+}
+@keyframes flecha-latido { 0%,100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .fila-flecha { animation: none; } }

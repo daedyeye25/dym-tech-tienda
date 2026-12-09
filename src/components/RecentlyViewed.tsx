@@ -1,3 +1,4 @@
+import SwipeRow from './SwipeRow';
 import { useMemo } from 'react';
 import ProductCard from './ProductCard';
 import { useRecentCodes } from '../lib/recent';
@@ -33,7 +34,7 @@ export default function RecentlyViewed({ exclude }: { exclude?: string }) {
       <div className="seccion-titulo">
         <h2 id="t-vistos">Vistos recientemente</h2>
       </div>
-      <div className="grilla carrusel">{items.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</div>
+      <SwipeRow>{items.map((p) => <ProductCard key={p.code} p={p} variants={sizes.get(p.variant_group ?? '') ?? 1} />)}</SwipeRow>
     </section>
   );
 }
