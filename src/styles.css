@@ -598,3 +598,4 @@ h1, h2 { letter-spacing: 0.03em; }
 .confianza-opinion blockquote { margin: 6px 0 8px; font-size: 0.95rem; line-height: 1.45; }
 .confianza-opinion figcaption { font-size: 0.8rem; color: var(--texto-suave, #5b6b7a); }
 @media (min-width: 800px) { .confianza { grid-template-columns: 1fr 1.4fr; } }
+.confianza-envios { margin: 0 0 12px; padding: 10px 14px; background: var(--superficie); border: 1px solid var(--borde); border-left: 4px solid var(--naranja); border-radius: 10px; }

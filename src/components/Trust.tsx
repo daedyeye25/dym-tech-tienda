@@ -31,6 +31,7 @@ export default function Trust() {
       <div className="seccion-titulo">
         <h2 id="t-confianza">Visítanos en Yaritagua</h2>
       </div>
+      {STORE.shipped && <p className="confianza-envios">📦 <b>{STORE.shipped}</b> a toda Venezuela.</p>}
       <div className="confianza">
         <div className="confianza-caja">
           <p className="confianza-nota">

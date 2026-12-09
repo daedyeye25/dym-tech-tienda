@@ -24,6 +24,8 @@ export const STORE = {
     { label: 'Lunes a sábado', days: [1, 2, 3, 4, 5, 6], open: '08:00', close: '17:00' },
     { label: 'Domingo', days: [0], open: '08:00', close: '13:00' },
   ],
+  // Dato de respaldo (Daniel 2026-12-09). Vacío = no se muestra.
+  shipped: 'Más de 2.000 productos enviados por MRW y ZOOM',
   // Texto de garantía y devoluciones. Vacío = no se muestra.
   warranty: '',
 } as const;
