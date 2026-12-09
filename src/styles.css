@@ -608,3 +608,14 @@ h1, h2 { letter-spacing: 0.03em; }
 }
 @keyframes flecha-latido { 0%,100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
 @media (prefers-reduced-motion: reduce) { .fila-flecha { animation: none; } }
+
+/* Fotos reales de la tienda */
+.tienda-fotos { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 0 16px; padding-bottom: 6px; scrollbar-width: thin; }
+.tienda-foto { flex: 0 0 min(300px, 78%); margin: 0; scroll-snap-align: start; border-radius: var(--radio); overflow: hidden; background: var(--superficie); border: 1px solid var(--borde); box-shadow: var(--sombra); }
+.tienda-foto img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.tienda-foto figcaption { padding: 8px 12px; font-size: 0.85rem; color: var(--texto); }
+.fotos-admin { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.fotos-admin li { display: grid; gap: 8px; align-content: start; }
+.fotos-admin img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
+.fotos-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.foto-oculta img { opacity: 0.4; }

@@ -1,3 +1,4 @@
+import StorePhotos from './StorePhotos';
 import { useEffect, useState, type FormEvent } from 'react';
 import { NavLink, Route, Routes } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
@@ -61,6 +62,7 @@ export default function Admin() {
         <NavLink to="/admin/imagenes">Imágenes masivas</NavLink>
         <NavLink to="/admin/variantes">Variantes</NavLink>
         <NavLink to="/admin/banners">Banners</NavLink>
+        <NavLink to="/admin/fotos">Fotos de la tienda</NavLink>
         <NavLink to="/admin/estadisticas">Estadísticas</NavLink>
         <NavLink to="/admin/historial">Historial</NavLink>
         <NavLink to="/admin/ajustes">Ajustes</NavLink>
@@ -75,6 +77,7 @@ export default function Admin() {
         <Route path="imagenes" element={<BulkImages />} />
         <Route path="variantes" element={<Variants />} />
         <Route path="banners" element={<Banners />} />
+        <Route path="fotos" element={<StorePhotos />} />
         <Route path="estadisticas" element={<Stats />} />
         <Route path="historial" element={<History />} />
         <Route path="ajustes" element={<Settings />} />

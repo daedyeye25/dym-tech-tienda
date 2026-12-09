@@ -16,6 +16,9 @@ export function imageUrl(path: string): string {
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
+/** Fotos que viven en el sitio (public/tienda/…) o en el almacenamiento. */
+export const siteOrStorageUrl = (path: string) => (path.startsWith('tienda/') ? `${import.meta.env.BASE_URL}${path}` : imageUrl(path));
+
 export const thumbUrl = (img: ProductImage) => imageUrl(img.thumb);
 export const largeUrl = (img: ProductImage) => imageUrl(img.large);
 

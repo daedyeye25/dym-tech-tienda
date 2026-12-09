@@ -1,4 +1,6 @@
 import { REVIEWS, STORE } from '../config';
+import { useStorePhotos } from '../lib/storePhotos';
+import { siteOrStorageUrl } from '../lib/images';
 
 const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -26,12 +28,23 @@ function openStatus() {
 /** Bloque de confianza de la portada: horario, dirección, calificación y opiniones reales de Google. */
 export default function Trust() {
   const status = openStatus();
+  const photos = useStorePhotos();
   return (
     <section className="seccion" aria-labelledby="t-confianza">
       <div className="seccion-titulo">
         <h2 id="t-confianza">Visítanos en Yaritagua</h2>
       </div>
       {STORE.shipped && <p className="confianza-envios">📦 <b>{STORE.shipped}</b> a toda Venezuela.</p>}
+      {photos.length > 0 && (
+        <div className="tienda-fotos" aria-label="Fotos de la tienda">
+          {photos.map((p) => (
+            <figure key={p.id} className="tienda-foto">
+              <img src={siteOrStorageUrl(p.image.large)} alt={p.caption || 'Foto de DYM TECH'} loading="lazy" decoding="async" />
+              {p.caption && <figcaption>{p.caption}</figcaption>}
+            </figure>
+          ))}
+        </div>
+      )}
       <div className="confianza">
         <div className="confianza-caja">
           <p className="confianza-nota">

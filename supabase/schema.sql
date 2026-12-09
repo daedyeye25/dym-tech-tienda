@@ -479,3 +479,32 @@ create policy product_drafts_admin on public.product_drafts
 --   insert into public.admins (user_id)
 --   select id from auth.users where email = 'tu-correo@ejemplo.com';
 -- ---------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------
+-- Fotos de la tienda: galería real de "Visítanos". El admin las sube, ordena y borra
+-- en la pestaña "Fotos de la tienda". Rutas que empiezan con tienda/ viven en el sitio (public/tienda).
+-- ---------------------------------------------------------------------
+create table if not exists public.store_photos (
+  id         uuid primary key default gen_random_uuid(),
+  position   integer not null default 0,
+  active     boolean not null default true,
+  caption    text not null default '' check (length(caption) <= 80),
+  image      jsonb not null check (jsonb_typeof(image) = 'object' and image ? 'thumb' and image ? 'large'),
+  created_at timestamptz not null default now()
+);
+alter table public.store_photos enable row level security;
+revoke all on public.store_photos from anon, authenticated;
+grant select on public.store_photos to anon, authenticated;
+grant insert, update, delete on public.store_photos to authenticated;
+drop policy if exists store_photos_public_read on public.store_photos;
+create policy store_photos_public_read on public.store_photos
+  for select to anon, authenticated using (active or public.is_admin());
+drop policy if exists store_photos_admin_write on public.store_photos;
+create policy store_photos_admin_write on public.store_photos
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+insert into public.store_photos (position, caption, image)
+select * from (values
+  (1, 'Nuestra tienda en Yaritagua', '{"id":"fachada","thumb":"tienda/fachada-thumb.webp","large":"tienda/fachada-large.webp","bytes":0}'::jsonb),
+  (2, 'Nuestro equipo y teléfonos nuevos', '{"id":"equipo","thumb":"tienda/equipo-thumb.webp","large":"tienda/equipo-large.webp","bytes":0}'::jsonb)
+) v(position, caption, image)
+where not exists (select 1 from public.store_photos);
