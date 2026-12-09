@@ -508,3 +508,9 @@ select * from (values
   (2, 'Nuestro equipo y teléfonos nuevos', '{"id":"equipo","thumb":"tienda/equipo-thumb.webp","large":"tienda/equipo-large.webp","bytes":0}'::jsonb)
 ) v(position, caption, image)
 where not exists (select 1 from public.store_photos);
+
+-- Más fotos de Google (2026-12-09)
+insert into public.store_photos (position, caption, image)
+select 10 + n, c, ('{"id":"' || i || '","thumb":"tienda/' || i || '-thumb.webp","large":"tienda/' || i || '-large.webp","bytes":0}')::jsonb
+from (values (1,'entrada','Entrada de DYM TECH'),(2,'esquina','Estamos en la esquina de Carrera 18 con Calle 17'),(3,'honor','Teléfonos de las mejores marcas')) v(n,i,c)
+where not exists (select 1 from public.store_photos where image->>'id' = v.i);
