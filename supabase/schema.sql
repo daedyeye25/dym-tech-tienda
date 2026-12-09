@@ -438,6 +438,17 @@ alter table public.search_log add constraint search_log_kind_check
   check (kind in ('busqueda', 'consulta', 'visita', 'vista', 'whatsapp'));
 
 -- ---------------------------------------------------------------------
+-- Visitantes (pedido de Daniel 2026-12-09): en cada visita se guarda el
+-- tipo de equipo, un número anónimo del navegador (para contar personas
+-- distintas) y el país y estado aproximados según la conexión.
+-- ---------------------------------------------------------------------
+alter table public.search_log add column if not exists device  text check (device in ('telefono', 'pc', 'tablet'));
+alter table public.search_log add column if not exists visitor text check (length(visitor) <= 40);
+alter table public.search_log add column if not exists country text check (length(country) <= 60);
+alter table public.search_log add column if not exists region  text check (length(region) <= 60);
+grant insert (kind, term, code, results, device, visitor, country, region) on public.search_log to anon, authenticated;
+
+-- ---------------------------------------------------------------------
 -- Borradores generados automáticamente (fotos de internet, descripción,
 -- marca y características). Solo el admin los ve. Nada se publica hasta
 -- que el admin lo aprueba en el panel ("Por revisar").

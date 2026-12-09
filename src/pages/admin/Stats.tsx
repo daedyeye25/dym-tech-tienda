@@ -10,6 +10,8 @@ const WA_LABEL: Record<string, string> = {
   banner: 'Banner (p. ej. recargas Zinli)',
 };
 
+const DEVICE_LABEL: Record<string, string> = { telefono: 'Teléfono', pc: 'Computador', tablet: 'Tablet' };
+
 type Range = 'hoy' | '7' | '30' | 'todo' | 'fechas';
 
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -59,7 +61,18 @@ export default function Stats() {
   const consultas = useMemo(() => topTerms(rows ?? [], 'consulta'), [rows]);
   const consultasTotal = useMemo(() => (rows ?? []).filter((r) => r.kind === 'consulta').length, [rows]);
 
-  const visitas = useMemo(() => (rows ?? []).filter((r) => r.kind === 'visita').length, [rows]);
+  const visitRows = useMemo(() => (rows ?? []).filter((r) => r.kind === 'visita'), [rows]);
+  const visitas = visitRows.length;
+  const visitantes = useMemo(() => {
+    const conId = visitRows.filter((r) => r.visitor);
+    const porPersona = countBy(conId, (r) => r.visitor!);
+    return { distintas: porPersona.length, volvieron: porPersona.filter(([, n]) => n > 1).length, medidas: conId.length };
+  }, [visitRows]);
+  const equipos = useMemo(() => countBy(visitRows.filter((r) => r.device), (r) => r.device!), [visitRows]);
+  const conEquipo = equipos.reduce((a, [, n]) => a + n, 0);
+  const estados = useMemo(() => countBy(visitRows.filter((r) => r.country === 'Venezuela'), (r) => r.region || 'Estado desconocido'), [visitRows]);
+  const paises = useMemo(() => countBy(visitRows.filter((r) => r.country), (r) => r.country!), [visitRows]);
+  const pct = (n: number, total: number) => (total ? `${Math.round((n * 100) / total)} %` : '');
   const vistas = useMemo(() => topTerms(rows ?? [], 'vista'), [rows]);
   const vistasTotal = useMemo(() => (rows ?? []).filter((r) => r.kind === 'vista').length, [rows]);
   const wa = useMemo(() => (rows ?? []).filter((r) => r.kind === 'whatsapp'), [rows]);
@@ -71,7 +84,7 @@ export default function Stats() {
   return (
     <section className="stack">
       <h1>Estadísticas</h1>
-      <p className="muted">Visitas, productos más vistos, clics a WhatsApp, lo que buscan los clientes y los agotados por los que preguntan. Tus propias visitas desde este equipo no cuentan.</p>
+      <p className="muted">Visitas y visitantes, productos más vistos, clics a WhatsApp, lo que buscan los clientes y los agotados por los que preguntan. Tus propias visitas desde este equipo no cuentan.</p>
 
       <div className="row" style={{ gap: 8 }} role="group" aria-label="Periodo">
         {RANGES.map(([k, label]) => (
@@ -96,6 +109,47 @@ export default function Stats() {
             <div className="kpi"><b>{pedidos}</b>pedidos enviados</div>
           </div>
           <p className="small muted">Una visita es una persona que abre la tienda (se cuenta una vez hasta que cierra el navegador). Los conteos empezaron el 9 de diciembre de 2026.</p>
+
+          <h2 style={{ marginTop: 20 }}>Visitantes</h2>
+          {visitantes.medidas === 0 ? <p className="small muted">Todavía no hay datos de visitantes en este periodo. Se empezaron a guardar el 9 de diciembre de 2026 en la noche.</p> : (
+            <>
+              <div className="kpis">
+                <div className="kpi"><b>{visitantes.distintas}</b>personas distintas</div>
+                <div className="kpi"><b>{visitantes.volvieron}</b>volvieron más de una vez</div>
+              </div>
+              <p className="small muted">Cada navegador cuenta como una persona: si alguien entra desde su teléfono y desde su computador, cuenta como dos. Si borra los datos del navegador, cuenta como nueva.</p>
+
+              <div className="tabla-wrap">
+                <table className="tabla">
+                  <thead><tr><th>Equipo</th><th>Visitas</th><th></th></tr></thead>
+                  <tbody>{equipos.map(([k, n]) => <tr key={k}><td>{DEVICE_LABEL[k] ?? k}</td><td>{n}</td><td>{pct(n, conEquipo)}</td></tr>)}</tbody>
+                </table>
+              </div>
+
+              <h3 style={{ marginTop: 16 }}>Estados de Venezuela</h3>
+              {estados.length === 0 ? <p className="small muted">No hay visitas desde Venezuela en este periodo.</p> : (
+                <div className="tabla-wrap">
+                  <table className="tabla">
+                    <thead><tr><th>Estado</th><th>Visitas</th></tr></thead>
+                    <tbody>{estados.map(([k, n]) => <tr key={k}><td>{k}</td><td>{n}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              )}
+              <p className="small muted">El estado es aproximado: sale de la conexión a internet, y muchas conexiones de CANTV o Movilnet aparecen como Caracas aunque la persona esté en otro estado.</p>
+
+              {paises.length > 1 && (
+                <>
+                  <h3 style={{ marginTop: 16 }}>Países</h3>
+                  <div className="tabla-wrap">
+                    <table className="tabla">
+                      <thead><tr><th>País</th><th>Visitas</th></tr></thead>
+                      <tbody>{paises.map(([k, n]) => <tr key={k}><td>{k}</td><td>{n}</td></tr>)}</tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </>
+          )}
 
           <h2 style={{ marginTop: 20 }}>Clics a WhatsApp</h2>
           {waBy.length === 0 ? <p className="small muted">Nadie ha tocado WhatsApp en este periodo.</p> : (

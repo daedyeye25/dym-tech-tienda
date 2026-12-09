@@ -15,7 +15,13 @@ export interface LogRow {
   term: string;
   code: string | null;
   results: number | null;
+  device?: Device | null;
+  visitor?: string | null;
+  country?: string | null;
+  region?: string | null;
 }
+
+export type Device = 'telefono' | 'pc' | 'tablet';
 
 const SEEN_KEY = 'dym-busquedas-vistas';
 const ADMIN_KEY = 'dym-admin';
@@ -40,7 +46,7 @@ function isAdminDevice() {
 export const normTerm = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 100);
 
 /** Registra una búsqueda o consulta, una sola vez por visita para cada texto. Nunca rompe la página. */
-export function logEvent(kind: LogKind, term: string, extra: { code?: string; results?: number; always?: boolean } = {}) {
+export function logEvent(kind: LogKind, term: string, extra: { code?: string; results?: number; always?: boolean; more?: () => Promise<Record<string, string | null>> } = {}) {
   const t = normTerm(term);
   if (t.length < 2) return;
   if (window.location.hash.startsWith('#/admin') || isAdminDevice()) return; // el admin no cuenta
@@ -52,17 +58,58 @@ export function logEvent(kind: LogKind, term: string, extra: { code?: string; re
   } catch {
     /* sin almacenamiento: se registra igual */
   }
-  supabase
-    .from('search_log')
-    .insert({ kind, term: t, code: extra.code?.slice(0, 40) ?? null, results: extra.results ?? null })
+  const base = { kind, term: t, code: extra.code?.slice(0, 40) ?? null, results: extra.results ?? null };
+  (extra.more ? extra.more().catch(() => ({})) : Promise.resolve({}))
+    .then((more) => supabase.from('search_log').insert({ ...base, ...more }))
     .then(
       () => undefined,
       () => undefined,
     );
 }
 
+/** Teléfono, tablet o computador, según el navegador. */
+export function deviceType(): Device {
+  const ua = navigator.userAgent;
+  if (/iPad|Tablet/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || (/Android/i.test(ua) && !/Mobi/i.test(ua))) return 'tablet';
+  if (/Mobi|Android|iPhone|iPod/i.test(ua)) return 'telefono';
+  return 'pc';
+}
+
+const VISITOR_KEY = 'dym-visitante';
+/** Número anónimo y aleatorio de este navegador, para contar personas distintas. No identifica a nadie. */
+function visitorId(): string | null {
+  try {
+    let id = localStorage.getItem(VISITOR_KEY);
+    if (!id) {
+      id = (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).slice(0, 40);
+      localStorage.setItem(VISITOR_KEY, id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+/** País y estado aproximados según la conexión (servicio gratuito geojs.io). Si falla, queda vacío. */
+async function geo(): Promise<{ country: string | null; region: string | null }> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 4000);
+  try {
+    const r = await fetch('https://get.geojs.io/v1/ip/geo.json', { signal: ctl.signal });
+    const j = (await r.json()) as { country?: string; region?: string };
+    return { country: j.country?.slice(0, 60) || null, region: j.region?.slice(0, 60) || null };
+  } catch {
+    return { country: null, region: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Una visita por sesión del navegador. */
-export const logVisit = () => logEvent('visita', 'tienda');
+export const logVisit = () =>
+  logEvent('visita', 'tienda', {
+    more: async () => ({ device: deviceType(), visitor: visitorId(), ...(await geo()) }),
+  });
 
 /** Producto visto (una vez por sesión para cada producto). */
 export const logView = (code: string, name: string) => logEvent('vista', name, { code });
