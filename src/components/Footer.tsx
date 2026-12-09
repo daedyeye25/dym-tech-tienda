@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { STORE } from '../config';
 
 const pending = (s: string) => !s || s.startsWith('[');
@@ -11,6 +11,7 @@ const handle = (url: string) => '@' + url.replace(/\/+$/, '').split('/').pop();
 export default function Footer() {
   const socials = Object.entries(STORE.social).filter(([, url]) => url);
   const navigate = useNavigate();
+  const enInicio = useLocation().pathname === '/';
   // Acceso oculto al panel: 5 toques seguidos (en menos de 3 s) sobre el nombre de la empresa.
   const taps = useRef<number[]>([]);
   function tap() {
@@ -30,7 +31,7 @@ export default function Footer() {
         </div>
         <div>
           <h3>Contacto</h3>
-          {!pending(STORE.address) && (
+          {!pending(STORE.address) && !enInicio && (
             <p>
               <a href={STORE.mapsUrl} target="_blank" rel="noopener noreferrer">📍 {STORE.address}</a>
             </p>
@@ -42,6 +43,7 @@ export default function Footer() {
         <div>
           <h3>Información</h3>
           <p>Precios en dólares (USD). El pedido se confirma por WhatsApp; el envío se cotiza aparte.</p>
+          <p>Cuidado con cuentas falsas: solo atendemos por este WhatsApp y por nuestro Instagram.</p>
           {STORE.warranty && <p><b>Garantía y devoluciones:</b> {STORE.warranty}</p>}
           {socials.length > 0 && (
             <p className="row" style={{ flexWrap: 'wrap' }}>

@@ -20,10 +20,10 @@ export default function FloatingWhatsApp() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Contáctanos por WhatsApp"
+      title="Contáctanos por WhatsApp"
       onClick={() => logWhatsApp('contacto', pathname.startsWith('/producto/') ? product?.code : undefined)}
     >
-      <WhatsAppIcon />
-      <span className="whatsapp-flotante-texto">Contáctanos</span>
+      <WhatsAppIcon size={30} />
     </a>
   );
 }

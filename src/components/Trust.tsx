@@ -61,9 +61,6 @@ export default function Trust() {
           ))}
         </div>
       </div>
-      <p className="small muted" style={{ marginTop: 12 }}>
-        Canales oficiales: WhatsApp +58 412-5032900 e Instagram @dym_tech. Cuidado con cuentas que se hagan pasar por nosotros.
-      </p>
     </section>
   );
 }
