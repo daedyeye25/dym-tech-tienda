@@ -580,3 +580,21 @@ h1, h2 { letter-spacing: 0.03em; }
 @media (min-width: 900px) { .revision-campos { grid-template-columns: 1fr 2fr 2fr; } }
 .revision-campos .campo { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; }
 .texto-error { color: var(--error); }
+
+/* Bloque de confianza de la portada */
+.confianza { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 4px; }
+.confianza-caja, .confianza-opinion { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); padding: 16px; }
+.confianza-caja h3 { margin: 14px 0 4px; font-size: 0.95rem; }
+.confianza-caja p { margin: 4px 0; }
+.confianza-nota { font-size: 1.6rem; display: flex; align-items: baseline; gap: 8px; }
+.estrellas { color: var(--naranja); letter-spacing: 2px; }
+.confianza-estado { font-weight: 700; color: var(--alerta); }
+.confianza-estado.abierto { color: var(--ok); }
+.confianza-horas { list-style: none; margin: 6px 0 10px; padding: 0; }
+.confianza-horas li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px dashed var(--borde); font-size: 0.9rem; }
+.confianza-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.confianza-opiniones { display: grid; gap: 12px; align-content: start; }
+.confianza-opinion { margin: 0; }
+.confianza-opinion blockquote { margin: 6px 0 8px; font-size: 0.95rem; line-height: 1.45; }
+.confianza-opinion figcaption { font-size: 0.8rem; color: var(--texto-suave, #5b6b7a); }
+@media (min-width: 800px) { .confianza { grid-template-columns: 1fr 1.4fr; } }

@@ -16,6 +16,14 @@ export const STORE = {
     facebook: '',
     tiktok: '',
   },
+  // Ficha de la tienda en Google (calificación y reseñas), tomada de su perfil el 2026-12-09.
+  googleUrl: 'https://share.google/zDvhcLCZgdY3Wj0cg',
+  googleRating: { score: '4.9', count: 9 },
+  // Horario según Google. days: 0 = domingo ... 6 = sábado; horas en formato 24 h, hora de Venezuela.
+  hours: [
+    { label: 'Lunes a sábado', days: [1, 2, 3, 4, 5, 6], open: '08:00', close: '17:00' },
+    { label: 'Domingo', days: [0], open: '08:00', close: '13:00' },
+  ],
   // Texto de garantía y devoluciones. Vacío = no se muestra.
   warranty: '',
 } as const;
@@ -57,3 +65,10 @@ export const KRECE = {
     { installments: 6, divisor: 4 },
   ],
 };
+
+/** Opiniones reales de clientes en Google (texto tal como lo escribieron; nombre abreviado). */
+export const REVIEWS = [
+  { name: 'Romyth M.', text: 'Exelente tienda, buena atención, buenos precios.' },
+  { name: 'Juan Pablo C.', text: 'Excelente lugar de tecnología bueno empleados buenos productos y buenos precios, tiene mucha variedad en sus productos' },
+  { name: 'José M.', text: 'Buena atención y buenos precios' },
+] as const;

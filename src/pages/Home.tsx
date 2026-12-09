@@ -4,6 +4,7 @@ import BannerCarousel from '../components/BannerCarousel';
 import { useBanners } from '../lib/banners';
 import ProductCard from '../components/ProductCard';
 import RecentlyViewed from '../components/RecentlyViewed';
+import Trust from '../components/Trust';
 import { groupSizes, onePerGroup } from '../lib/variants';
 import { isSoldOut } from '../lib/format';
 import { categoriesOf, isMainCategory, useCatalog } from '../lib/useCatalog';
@@ -92,6 +93,8 @@ export default function Home() {
         )}
 
         {data && data.length === 0 && <p className="aviso">Pronto verás aquí nuestros productos.</p>}
+
+        <Trust />
       </div>
     </>
   );
