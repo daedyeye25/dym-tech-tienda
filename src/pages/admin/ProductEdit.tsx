@@ -200,7 +200,7 @@ export default function ProductEdit() {
         <button className="btn btn-secundario btn-chico" onClick={() => setSpecs([...specs, { k: '', v: '' }])}>+ Agregar especificación</button>
       </div>
       <label className="toggle"><input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} /> Visible en la tienda (si tiene imagen)</label>
-      <label className="toggle"><input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} /> Destacado en el inicio</label>
+      <label className="toggle"><input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} /> Destacado en el inicio (lleva la etiqueta Oferta)</label>
       <label className="toggle"><input type="checkbox" checked={krece} onChange={(e) => setKrece(e.target.checked)} /> Acepta Krece (muestra la etiqueta en la tienda)</label>
       <label className="toggle"><input type="checkbox" checked={cashea} onChange={(e) => setCashea(e.target.checked)} /> Acepta Cashea (muestra la etiqueta en la tienda)</label>
 
