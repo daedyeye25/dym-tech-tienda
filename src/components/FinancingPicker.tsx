@@ -5,6 +5,7 @@ import { financedPrice } from '../lib/krece';
 import { activeFinancing, type Rates } from '../lib/rates';
 import type { Product } from '../lib/types';
 import BrandLogo from './BrandLogo';
+import CasheaCalculator from './CasheaCalculator';
 import KreceCalculator from './KreceCalculator';
 
 type Choice = 'krece' | 'cashea' | null;
@@ -41,13 +42,16 @@ export default function FinancingPicker({ p, rates, soldOut }: { p: Product; rat
         ) : (
           <p className="aviso">La simulación de Krece no está disponible en este momento. Escríbenos por WhatsApp y te damos el plan.</p>
         ))}
-      {choice === 'cashea' && (
-        <section className="krece">
-          <h2 className="krece-titulo"><span className="chip-financia chip-cashea"><BrandLogo brand="cashea" />Cashea</span> Paga a cuotas con Cashea</h2>
-          <p className="small muted" style={{ margin: 0 }}>Escríbenos por WhatsApp y te indicamos la inicial y las cuotas para este producto.</p>
-          <a className="btn btn-secundario btn-bloque" href={casheaLink} target="_blank" rel="noopener noreferrer">Pedir con Cashea por WhatsApp</a>
-        </section>
-      )}
+      {choice === 'cashea' &&
+        (base ? (
+          <CasheaCalculator code={p.code} name={p.name} priceBase={base} />
+        ) : (
+          <section className="krece">
+            <h2 className="krece-titulo"><span className="chip-financia chip-cashea"><BrandLogo brand="cashea" />Cashea</span> Paga a cuotas con Cashea</h2>
+            <p className="small muted" style={{ margin: 0 }}>Escríbenos por WhatsApp y te indicamos la inicial y las cuotas para este producto.</p>
+            <a className="btn btn-secundario btn-bloque" href={casheaLink} target="_blank" rel="noopener noreferrer">Pedir con Cashea por WhatsApp</a>
+          </section>
+        ))}
     </div>
   );
 }

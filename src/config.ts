@@ -68,6 +68,23 @@ export const KRECE = {
   ],
 };
 
+/**
+ * Cashea (reglas oficiales de cashea.app, consultadas 2026-12-09): 3 cuotas quincenales sin interés;
+ * la inicial depende del nivel del cliente en la app (el que muestra su perfil). Compra mínima $25.
+ */
+export const CASHEA = {
+  installments: 3,
+  minPurchase: 25,
+  levels: [
+    { level: 1, name: 'Semilla', pct: 60 },
+    { level: 2, name: 'Raíz', pct: 50 },
+    { level: 3, name: 'Hoja', pct: 40 },
+    { level: 4, name: 'Tronco', pct: 40 },
+    { level: 5, name: 'Árbol', pct: 40 },
+    { level: 6, name: 'Araguaney', pct: 40 },
+  ],
+};
+
 /** Opiniones reales de clientes en Google (texto tal como lo escribieron; nombre abreviado). */
 export const REVIEWS = [
   { name: 'Romyth M.', text: 'Exelente tienda, buena atención, buenos precios.' },
