@@ -1,0 +1,10 @@
+insert into public.product_drafts (code, brand, description, specs, image_urls, sources)
+select v.* from (values
+('07063','AOC','Mouse alámbrico USB AOC MS121, óptico de 1200 DPI y diseño ambidiestro (sirve para diestros y zurdos). Plug and play.','[{"k": "Marca", "v": "AOC"}, {"k": "Modelo", "v": "MS121"}, {"k": "Conexión", "v": "USB alámbrico"}, {"k": "Resolución", "v": "1200 DPI"}]'::jsonb,array['https://raw.githubusercontent.com/daedyeye25/dym-tech-tienda/borradores/img/07063-1.jpg']::text[],array['https://ayoubcomputers.com/aoc-ms121-wired-optical-mouse-usb/']::text[]),
+('09200','','Trípode selfie R1 3 en 1: palo selfie extensible, trípode de mesa y control Bluetooth desmontable para tomar fotos a distancia. Compatible con la mayoría de teléfonos. Foto referencial: el producto puede variar en color o diseño.','[{"k": "Modelo", "v": "R1"}, {"k": "Tipo", "v": "Trípode y palo selfie"}, {"k": "Control", "v": "Bluetooth"}]'::jsonb,array['https://raw.githubusercontent.com/daedyeye25/dym-tech-tienda/borradores/img/09200-1.jpg']::text[],array['https://www.konga.com/product/7028998']::text[]),
+('09112','','Tester (multímetro) digital XL830L para medir voltaje AC/DC, corriente, resistencia, continuidad y probar baterías y transistores. Pantalla LCD; incluye puntas de prueba. Foto referencial: el producto puede variar en color o diseño.','[{"k": "Modelo", "v": "XL830L"}, {"k": "Mide", "v": "Voltaje, corriente, resistencia, continuidad"}, {"k": "Pantalla", "v": "LCD"}]'::jsonb,array['https://raw.githubusercontent.com/daedyeye25/dym-tech-tienda/borradores/img/09112-1.jpg']::text[],array['https://littlebirdelectronics.com.au/products/lcd-digital-multimeter']::text[])
+) as v(code, brand, description, specs, image_urls, sources)
+where exists (select 1 from public.products p where p.code = v.code)
+on conflict (code) do update set brand = excluded.brand, description = excluded.description, specs = excluded.specs,
+  image_urls = excluded.image_urls, sources = excluded.sources, status = 'pendiente', created_at = now()
+  where public.product_drafts.status = 'pendiente';
