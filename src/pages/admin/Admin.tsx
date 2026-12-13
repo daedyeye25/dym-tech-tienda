@@ -15,6 +15,7 @@ import Stats from './Stats';
 import Banners from './Banners';
 import Review from './Review';
 import { countPendingDrafts } from '../../lib/drafts';
+import { productsPath } from '../../lib/adminFilters';
 
 export default function Admin() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -57,7 +58,7 @@ export default function Admin() {
     <div className="contenedor">
       <nav className="admin-nav" aria-label="Administración">
         <NavLink to="/admin" end>Cargar Excel</NavLink>
-        <NavLink to="/admin/productos">Productos</NavLink>
+        <NavLink to={productsPath()}>Productos</NavLink>
         {porRevisar > 0 && <NavLink to="/admin/revisar">Por revisar <span className="contador">{porRevisar}</span></NavLink>}
         <NavLink to="/admin/imagenes">Imágenes masivas</NavLink>
         <NavLink to="/admin/variantes">Variantes</NavLink>

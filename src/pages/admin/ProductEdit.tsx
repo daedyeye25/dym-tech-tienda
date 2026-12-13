@@ -6,6 +6,7 @@ import { fetchAllProducts, fetchProductAdmin, updateProduct } from '../../lib/ad
 import { normBrand } from '../../lib/filters';
 import { deleteProductImage, MAX_IMAGES, thumbUrl, uploadProductImage } from '../../lib/images';
 import type { Product, ProductImage, Spec } from '../../lib/types';
+import { productsPath } from '../../lib/adminFilters';
 
 export default function ProductEdit() {
   const { code = '' } = useParams();
@@ -44,7 +45,7 @@ export default function ProductEdit() {
   }, [code]);
 
   if (p === undefined) return <p className="cargando">Cargando…</p>;
-  if (p === null) return <p className="aviso">No existe el producto {code}. <Link to="/admin/productos">Volver</Link></p>;
+  if (p === null) return <p className="aviso">No existe el producto {code}. <Link to={productsPath()}>Volver</Link></p>;
 
   async function saveImages(images: ProductImage[]) {
     const updated = await updateProduct(p!.code, { images });
@@ -128,7 +129,7 @@ export default function ProductEdit() {
 
   return (
     <section className="stack" style={{ maxWidth: 820 }}>
-      <p className="small"><Link to="/admin/productos">← Productos</Link></p>
+      <p className="small"><Link to={productsPath()}>← Productos</Link></p>
       <h1>{p.name}</h1>
       <p className="muted small">Cód. {p.code} · {p.category}{!p.in_last_upload && ' · no presente en la última carga'}</p>
       <div className="row" style={{ alignItems: 'flex-start' }}>
