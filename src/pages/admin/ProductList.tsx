@@ -7,6 +7,7 @@ import { isSoldOut, usd } from '../../lib/format';
 import { matches, parseQuery } from '../../lib/search';
 import { STORAGE_LIMIT_BYTES, thumbUrl } from '../../lib/images';
 import type { Product } from '../../lib/types';
+import { saveProductFilters } from '../../lib/adminFilters';
 import { clearRatesCache, fetchRates, setFinancingEnabled } from '../../lib/rates';
 
 /** Interruptores generales: apagan Krece o Cashea en toda la tienda y guardan lo marcado en cada producto. */
@@ -128,6 +129,10 @@ export default function ProductList() {
   const cat = params.get('cat') ?? '';
   const filtro = FILTERS[params.get('filtro') ?? ''] ? (params.get('filtro') as string) : 'todos';
   const [shown, setShown] = useState(PAGE);
+
+  useEffect(() => {
+    saveProductFilters(params.toString());
+  }, [params]);
 
   useEffect(() => {
     fetchAllProducts().then(setAll).catch((e: Error) => setError(e.message));
