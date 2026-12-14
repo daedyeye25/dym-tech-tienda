@@ -14,6 +14,7 @@ import Variants from './Variants';
 import Stats from './Stats';
 import Banners from './Banners';
 import Review from './Review';
+import Profit from './Profit';
 import { countPendingDrafts } from '../../lib/drafts';
 import { productsPath } from '../../lib/adminFilters';
 
@@ -64,6 +65,7 @@ export default function Admin() {
         <NavLink to="/admin/variantes">Variantes</NavLink>
         <NavLink to="/admin/banners">Banners</NavLink>
         <NavLink to="/admin/fotos">Fotos de la tienda</NavLink>
+        <NavLink to="/admin/utilidad">Utilidad</NavLink>
         <NavLink to="/admin/estadisticas">Estadísticas</NavLink>
         <NavLink to="/admin/historial">Historial</NavLink>
         <NavLink to="/admin/ajustes">Ajustes</NavLink>
@@ -79,6 +81,7 @@ export default function Admin() {
         <Route path="variantes" element={<Variants />} />
         <Route path="banners" element={<Banners />} />
         <Route path="fotos" element={<StorePhotos />} />
+        <Route path="utilidad" element={<Profit />} />
         <Route path="estadisticas" element={<Stats />} />
         <Route path="historial" element={<History />} />
         <Route path="ajustes" element={<Settings />} />

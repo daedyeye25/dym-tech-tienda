@@ -1,6 +1,7 @@
 // Lectura del Excel diario de inventario, 100 % en el navegador.
-// Solo se extraen las columnas permitidas (lista blanca). "Costo Unitario"
-// y cualquier otra columna se descartan aquí y nunca salen del navegador.
+// Solo se extraen las columnas permitidas (lista blanca); las demás se descartan.
+// "Costo Unitario" es confidencial: se lee APARTE (ParseResult.costs, nunca en
+// InventoryRow) y solo viaja a la tabla privada product_costs (solo admin).
 
 import * as XLSX from '@e965/xlsx';
 
@@ -28,6 +29,13 @@ export interface ParseResult {
   problems: RowProblem[];
   categories: string[];
   ignoredTotalsRow: boolean;
+  /** Costo Unitario por código (confidencial). Vacío si el Excel no trae la columna. */
+  costs: CostRow[];
+}
+
+export interface CostRow {
+  code: string;
+  cost: number;
 }
 
 export const PROBLEM_LABEL: Record<ProblemKind, string> = {
@@ -49,7 +57,7 @@ export function normHeader(v: unknown): string {
     .trim();
 }
 
-// Columnas que SÍ leemos. Todo lo demás (incluido "Costo Unitario") se ignora.
+// Columnas que SÍ leemos. Todo lo demás se ignora.
 const COLUMNS = {
   code: ['codigo', 'cod', 'codigo producto'],
   name: ['nombre', 'descripcion', 'nombre producto'],
@@ -60,6 +68,9 @@ const COLUMNS = {
 } as const;
 
 type ColKey = keyof typeof COLUMNS;
+
+// Opcional: si falta, la carga sigue y los costos guardados no cambian.
+const COST_COLUMN = ['costo unitario', 'costo unit', 'costo'];
 
 // El sistema exporta sin acentos; los ponemos para mostrar bonito.
 const ACCENTS: Record<string, string> = {
@@ -133,7 +144,7 @@ export function sheetToCells(ws: XLSX.WorkSheet): (XLSX.CellObject | undefined)[
 }
 
 /** Busca la fila de encabezados en las primeras 30 filas. */
-function findHeader(cells: (XLSX.CellObject | undefined)[][]): { index: number; map: Record<ColKey, number> } {
+function findHeader(cells: (XLSX.CellObject | undefined)[][]): { index: number; map: Record<ColKey, number>; cost: number } {
   for (let r = 0; r < Math.min(cells.length, 30); r++) {
     const headers = cells[r].map((c) => normHeader(cellText(c)));
     const map = {} as Record<ColKey, number>;
@@ -145,7 +156,7 @@ function findHeader(cells: (XLSX.CellObject | undefined)[][]): { index: number; 
       if (missing.length) {
         throw new Error(`Faltan columnas en el Excel: ${missing.join(', ')}. Revisa que sea el archivo de inventario.`);
       }
-      return { index: r, map };
+      return { index: r, map, cost: headers.findIndex((h) => COST_COLUMN.includes(h)) };
     }
   }
   throw new Error('No encontré la fila de encabezados (Código, Nombre…). ¿Es el archivo de inventario correcto?');
@@ -153,7 +164,8 @@ function findHeader(cells: (XLSX.CellObject | undefined)[][]): { index: number; 
 
 /** Lógica de lectura sobre celdas ya extraídas (se usa también en las pruebas). */
 export function parseCells(cells: (XLSX.CellObject | undefined)[][]): ParseResult {
-  const { index, map } = findHeader(cells);
+  const { index, map, cost: costCol } = findHeader(cells);
+  const costs = new Map<string, number>();
   const problems: RowProblem[] = [];
   const byCode = new Map<string, InventoryRow>();
   const firstRowOfCode = new Map<string, number>();
@@ -201,6 +213,12 @@ export function parseCells(cells: (XLSX.CellObject | undefined)[][]): ParseResul
       firstRowOfCode.set(code, excelRow);
     }
 
+    if (costCol >= 0) {
+      const cost = parseNumber(cellValue(row[costCol]));
+      if (cost !== null && cost >= 0) costs.set(code, Math.round(cost * 10000) / 10000);
+      else costs.delete(code);
+    }
+
     byCode.set(code, {
       code,
       name: name || code,
@@ -213,7 +231,7 @@ export function parseCells(cells: (XLSX.CellObject | undefined)[][]): ParseResul
 
   const rows = [...byCode.values()];
   const categories = [...new Set(rows.map((r) => r.category))].sort((a, b) => a.localeCompare(b, 'es'));
-  return { rows, problems, categories, ignoredTotalsRow };
+  return { rows, problems, categories, ignoredTotalsRow, costs: [...costs].map(([code, cost]) => ({ code, cost })) };
 }
 
 /** Lee un archivo .xls / .xlsx (primera hoja) en el navegador. */

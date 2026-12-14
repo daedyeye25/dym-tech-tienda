@@ -3,8 +3,9 @@
 -- Ejecutar completo en: Supabase > SQL Editor > New query > Run.
 -- Es idempotente: se puede volver a correr sin perder datos.
 --
--- Importante: aquí NO existe la columna "Costo Unitario". Ese dato es
--- confidencial y se descarta en el navegador antes de enviar nada.
+-- Importante: "Costo Unitario" es confidencial. NO va en products (que el
+-- público lee): vive aparte en public.product_costs, que solo el admin puede
+-- leer o escribir (pedido de Daniel 2026-12-14, para ver la utilidad).
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -308,8 +309,27 @@ create policy admins_self_read on public.admins
   for select to authenticated using (user_id = auth.uid());
 
 -- ---------------------------------------------------------------------
+-- Costos (confidencial). Una fila por código con el último "Costo Unitario"
+-- del Excel. Solo el admin la lee o escribe: anon no tiene ningún permiso y
+-- RLS exige is_admin(). La tienda nunca la consulta. Sirve para la pestaña
+-- "Utilidad" del panel.
+-- ---------------------------------------------------------------------
+create table if not exists public.product_costs (
+  code        text primary key references public.products (code) on delete cascade on update cascade,
+  cost        numeric(12, 4) not null check (cost >= 0),
+  updated_at  timestamptz not null default now()
+);
+alter table public.product_costs enable row level security;
+revoke all on public.product_costs from public, anon, authenticated;
+grant select, insert, update, delete on public.product_costs to authenticated;
+drop policy if exists product_costs_admin on public.product_costs;
+create policy product_costs_admin on public.product_costs
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ---------------------------------------------------------------------
 -- Carga diaria del Excel (upsert por Código) en una sola transacción.
--- p_rows: [{ code, name, category, stock, price_max, price_offer }]
+-- p_rows: [{ code, name, category, stock, price_max, price_offer, cost }]
+-- (cost = Costo Unitario: va solo a product_costs, nunca a products)
 -- Solo actualiza nombre, categoría, stock y precios. Nunca toca
 -- imágenes, descripción, marca, specs, destacado, visibilidad, Krece ni Cashea.
 -- Los productos que no vienen quedan con stock 0 y in_last_upload=false.
@@ -385,6 +405,19 @@ begin
     from _inv i
    where not exists (select 1 from public.products p where p.code = i.code);
   get diagnostics v_created = row_count;
+
+  -- Costo Unitario: solo a la tabla privada product_costs. Si en el Excel viene
+  -- vacío (o falta la columna) se conserva el costo anterior.
+  insert into public.product_costs (code, cost, updated_at)
+  select x.code, x.cost, now()
+    from (
+      select distinct on (btrim(r.code)) btrim(r.code) as code, r.cost
+        from jsonb_to_recordset(p_rows) as r(code text, cost numeric)
+       where r.code is not null and btrim(r.code) <> ''
+    ) x
+   where x.cost is not null and x.cost >= 0
+  on conflict (code) do update set cost = excluded.cost, updated_at = excluded.updated_at
+   where public.product_costs.cost is distinct from excluded.cost;
 
   update public.products p
      set stock = 0,

@@ -83,3 +83,34 @@ update public.rates set usdt = 58.4, bcv = 47.3;        -- admin: 1 fila
 update public.rates set usdt = -1;                      -- debe fallar (check)
 reset role;
 select 'tasas finales (esperado 58.4 / 47.3)' as t, usdt, bcv from public.rates;
+
+-- 6) Costos (confidencial): la carga los guarda solo en product_costs; solo el admin los ve.
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+set role authenticated;
+select public.apply_inventory('[
+  {"code":"01001","name":"PENDRIVE  8GB Kingston DataTraveler","category":"Almacenamiento","stock":4,"price_max":6.5,"price_offer":5.5,"cost":3.25},
+  {"code":"06049","name":"cable usb   micro","category":"Cables y Cargadores","stock":12,"price_max":3.5,"price_offer":3,"cost":1.1},
+  {"code":"02002","name":"Forro iPhone","category":"Forros","stock":3,"price_max":4,"price_offer":3.5}
+]'::jsonb, 'carga4.xls', 0) as carga4;
+select 'admin ve costos (esperado 01001=3.25, 06049=1.1)' as t, string_agg(code || '=' || cost::float8, ',' order by code) from public.product_costs;
+-- Sin costo en el Excel se conserva el anterior
+select public.apply_inventory('[
+  {"code":"01001","name":"PENDRIVE  8GB Kingston DataTraveler","category":"Almacenamiento","stock":4,"price_max":6.5,"price_offer":5.5},
+  {"code":"06049","name":"cable usb   micro","category":"Cables y Cargadores","stock":12,"price_max":3.5,"price_offer":3,"cost":1.2}
+]'::jsonb, 'carga5.xls', 0) as carga5;
+select 'costos tras carga sin costo (esperado 01001=3.25, 06049=1.2)' as t, string_agg(code || '=' || cost::float8, ',' order by code) from public.product_costs;
+select 'products no tiene columna de costo (esperado 0)' as t, count(*) from information_schema.columns
+ where table_schema = 'public' and table_name = 'products' and column_name ilike '%cost%';
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select 'anon lee costos' as t, count(*) from public.product_costs;    -- debe fallar
+insert into public.product_costs (code, cost) values ('01001', 0);  -- debe fallar
+reset role;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+set role authenticated;
+select 'intruso lee costos (esperado 0)' as t, count(*) from public.product_costs;
+update public.product_costs set cost = 0;                            -- 0 filas
+insert into public.product_costs (code, cost) values ('02002', 0);  -- debe fallar
+reset role;
+select 'costos intactos (esperado 0 en cero)' as t, count(*) from public.product_costs where cost = 0;

@@ -1,7 +1,7 @@
 // Operaciones del panel. Todas pasan por RLS: sin sesión de admin, fallan.
 
 import { supabase } from './supabase';
-import type { ExistingProduct, InventoryRow } from './excel';
+import type { CostRow, ExistingProduct, InventoryRow } from './excel';
 import type { Product, ProductImage } from './types';
 import { clearCatalogCache } from './products';
 
@@ -36,9 +36,11 @@ export interface ApplyResult {
 }
 
 /** Aplica la carga en una sola transacción (función apply_inventory en Postgres). */
-export async function applyInventory(rows: InventoryRow[], fileName: string, problems: number): Promise<ApplyResult> {
+export async function applyInventory(rows: InventoryRow[], fileName: string, problems: number, costs: CostRow[] = []): Promise<ApplyResult> {
   // Lista blanca explícita: aunque el objeto trajera algo más, solo viajan estas columnas.
-  const payload = rows.map(({ code, name, category, stock, price_max, price_offer }) => ({ code, name, category, stock, price_max, price_offer }));
+  // cost va solo a la tabla privada product_costs (lo hace apply_inventory), nunca a products.
+  const costOf = new Map(costs.map((c) => [c.code, c.cost]));
+  const payload = rows.map(({ code, name, category, stock, price_max, price_offer }) => ({ code, name, category, stock, price_max, price_offer, cost: costOf.get(code) ?? null }));
   const { data, error } = await supabase.rpc('apply_inventory', { p_rows: payload, p_file_name: fileName, p_problems: problems });
   if (error) throw error;
   clearCatalogCache();
@@ -116,4 +118,16 @@ export async function saveVariantGroup(group: string, name: string, members: { c
     if (error) throw error;
   }
   clearCatalogCache();
+}
+
+/** Costos (confidencial): tabla privada product_costs, solo el admin la puede leer (RLS). */
+export async function fetchCosts(): Promise<Map<string, { cost: number; updated_at: string }>> {
+  const out = new Map<string, { cost: number; updated_at: string }>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase.from('product_costs').select('code,cost,updated_at').order('code').range(from, from + PAGE - 1);
+    if (error) throw error;
+    for (const r of (data ?? []) as { code: string; cost: number; updated_at: string }[]) out.set(r.code, { cost: Number(r.cost), updated_at: r.updated_at });
+    if (!data || data.length < PAGE) break;
+  }
+  return out;
 }
