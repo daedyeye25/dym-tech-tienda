@@ -24,7 +24,8 @@ export default function Upload() {
     }
     setState({ step: 'reading', file });
     try {
-      // Se lee en el navegador. "Costo Unitario" y demás columnas no permitidas se descartan aquí.
+      // Se lee en el navegador. Las columnas no permitidas se descartan aquí; el Costo Unitario
+      // solo va a la tabla privada de costos (solo admin).
       const [parsed, existing] = await Promise.all([parseInventoryFile(file), fetchForPreview()]);
       if (!parsed.rows.length) throw new Error('El archivo no tiene productos con código.');
       setState({ step: 'preview', file, parsed, preview: buildPreview(parsed.rows, existing) });
@@ -38,7 +39,7 @@ export default function Upload() {
     if (state.step !== 'preview') return;
     setState({ ...state, step: 'applying' });
     try {
-      const result = await applyInventory(state.parsed.rows, state.file.name, state.parsed.problems.length);
+      const result = await applyInventory(state.parsed.rows, state.file.name, state.parsed.problems.length, state.parsed.costs);
       setState({ step: 'done', result, fileName: state.file.name });
     } catch (e) {
       setError(`No se aplicó la carga: ${(e as Error).message}`);
@@ -122,7 +123,10 @@ function PreviewView({ state, onConfirm, onCancel }: {
         <div className="kpi"><b>{parsed.problems.length}</b>filas con problemas</div>
       </div>
       <p className="small muted">
-        Sin cambios: {preview.unchanged}. Agotados en el archivo: {preview.soldOutInFile}. Los productos nuevos no aparecen en la tienda hasta que les pongas al menos una imagen.
+        Sin cambios: {preview.unchanged}. Agotados en el archivo: {preview.soldOutInFile}. Los productos nuevos no aparecen en la tienda hasta que les pongas al menos una imagen.{' '}
+        {parsed.costs.length > 0
+          ? `Costo Unitario: ${parsed.costs.length} productos (se guarda en privado, solo para la pestaña Utilidad).`
+          : 'El archivo no trae Costo Unitario: se conservan los costos guardados.'}
       </p>
 
       {parsed.problems.length > 0 && (

@@ -31,7 +31,7 @@ describe('parseNumber', () => {
 
 describe('lectura del Excel', () => {
   for (const bookType of ['biff8', 'xlsx'] as const) {
-    it(`lee ${bookType === 'biff8' ? '.xls' : '.xlsx'} y descarta Costo Unitario`, () => {
+    it(`lee ${bookType === 'biff8' ? '.xls' : '.xlsx'} y deja el Costo Unitario fuera de las filas de productos`, () => {
       const res = roundtrip(makeSampleWorkbook(), bookType);
       expect(res.rows.length).toBe(1162); // 1160 + sin precio + oferta mayor
       expect(res.ignoredTotalsRow).toBe(true);
@@ -40,7 +40,11 @@ describe('lectura del Excel', () => {
       for (const r of res.rows) {
         expect(Object.keys(r).sort()).toEqual(['category', 'code', 'name', 'price_max', 'price_offer', 'stock']);
       }
-      expect(JSON.stringify(res)).not.toMatch(/costo/i);
+      // El costo va aparte (solo para la tabla privada product_costs), nunca en las filas.
+      expect(JSON.stringify(res.rows)).not.toMatch(/cost/i);
+      expect(res.costs).toHaveLength(1162);
+      const c = res.costs.find((x) => x.code === res.rows[0].code)!;
+      expect(c.cost).toBe(Math.round(res.rows[0].price_max! * 0.6 * 100) / 100);
       const kinds = res.problems.map((p) => p.kind).sort();
       expect(kinds).toEqual(['oferta_mayor', 'sin_codigo', 'sin_precio']);
     });
@@ -98,5 +102,31 @@ describe('vista previa', () => {
       { code: 'B', oldName: 'Forro iPhone 14', newName: 'Forro iPhone 15', paused: true },
       { code: 'C', oldName: 'Mouse', newName: 'Mouse nuevo', paused: false },
     ]);
+  });
+});
+
+describe('Costo Unitario', () => {
+  it('es opcional: sin la columna la carga sigue y no hay costos', () => {
+    const ws = XLSX.utils.aoa_to_sheet([
+      ['Código', 'Nombre', 'Dpto. Descrip.', 'Existencia Actual', 'Precio Maximo', 'Precio Oferta'],
+      ['01001', 'Pendrive', '01 - ALMACENAMIENTO', 3, 5, 4],
+    ]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'H');
+    const res = roundtrip(wb, 'xlsx');
+    expect(res.rows).toHaveLength(1);
+    expect(res.costs).toEqual([]);
+  });
+
+  it('ignora costos vacíos o negativos', () => {
+    const ws = XLSX.utils.aoa_to_sheet([
+      ['Código', 'Nombre', 'Dpto. Descrip.', 'Existencia Actual', 'Costo Unitario', 'Precio Maximo', 'Precio Oferta'],
+      ['01001', 'A', '01 - X', 3, '2,5', 5, 4],
+      ['01002', 'B', '01 - X', 3, '', 5, 4],
+      ['01003', 'C', '01 - X', 3, -1, 5, 4],
+    ]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'H');
+    expect(roundtrip(wb, 'xlsx').costs).toEqual([{ code: '01001', cost: 2.5 }]);
   });
 });

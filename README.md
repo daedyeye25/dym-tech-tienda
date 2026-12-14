@@ -10,7 +10,7 @@ Catálogo en línea de DYM TECH (Yaritagua, Venezuela). El cliente arma un carri
 
 ## Reglas importantes
 
-- **Costo Unitario nunca sale del navegador.** El Excel se lee en el navegador con SheetJS y solo se extraen Código, Nombre, Dpto. Descrip., Existencia Actual, Precio Maximo y Precio Oferta (`src/lib/excel.ts`). La base de datos no tiene columna de costo.
+- **Costo Unitario es confidencial.** El Excel se lee en el navegador con SheetJS y solo se extraen Código, Nombre, Dpto. Descrip., Existencia Actual, Precio Maximo, Precio Oferta y Costo Unitario (`src/lib/excel.ts`). El costo nunca va en `products` (que el público lee): se guarda aparte en `product_costs`, una tabla sin ningún permiso para `anon` y con RLS solo para admins. La tienda nunca la consulta; solo la usa la pestaña **Utilidad** del panel (costo, precio, utilidad y margen). Probado en `supabase/tests/rls_test.sql`.
 - **En el repo solo va la clave pública (`anon`).** La `service_role` no se usa en ningún lado.
 - **RLS en todas las tablas.** El público solo puede leer productos visibles *con al menos una imagen*. Todo lo demás exige ser admin (tabla `admins`). Probado en `supabase/tests/rls_test.sql`.
 - Los productos sin fotos solo los ve el admin. Aparecen en la tienda en cuanto tienen una imagen (se puede cambiar en Admin > Ajustes).
