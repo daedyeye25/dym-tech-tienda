@@ -19,6 +19,8 @@ export interface Profit {
   marginOffer: number | null;
   /** Unidades en existencia (negativos cuentan como 0). */
   units: number;
+  /** Costo en cero en el Excel: casi seguro es un error y hay que corregirlo. */
+  zeroCost: boolean;
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -37,6 +39,7 @@ export function profitOf(p: ProfitInput): Profit {
     profitOffer,
     marginOffer: profitOffer !== null && offer ? Math.round(((offer - cost!) / offer) * 1000) / 10 : null,
     units: Math.max(0, Math.floor(Number(p.stock) || 0)),
+    zeroCost: cost === 0,
   };
 }
 
@@ -51,17 +54,20 @@ export interface ProfitTotals {
   stockProfitOffer: number;
   /** Margen del inventario (utilidad ÷ valor a precio). */
   stockMargin: number | null;
-  /** Promedio simple del margen de los productos con costo y precio. */
+  /** Promedio simple del margen de los productos con costo y precio (sin los de costo en cero). */
   avgMargin: number | null;
   losses: number;
+  /** Productos con costo en cero (alerta para corregir en el sistema). */
+  zeroCost: number;
 }
 
 export function totalsOf(list: Profit[]): ProfitTotals {
-  let withCost = 0, stockCost = 0, stockPrice = 0, stockProfit = 0, stockProfitOffer = 0, marginSum = 0, marginN = 0, losses = 0;
+  let withCost = 0, stockCost = 0, stockPrice = 0, stockProfit = 0, stockProfitOffer = 0, marginSum = 0, marginN = 0, losses = 0, zeroCost = 0;
   for (const p of list) {
     if (p.cost === null) continue;
     withCost++;
-    if (p.margin !== null) {
+    if (p.zeroCost) zeroCost++;
+    if (p.margin !== null && !p.zeroCost) {
       marginSum += p.margin;
       marginN++;
     }
@@ -84,5 +90,6 @@ export function totalsOf(list: Profit[]): ProfitTotals {
     stockMargin: stockPrice > 0 ? Math.round((stockProfit / stockPrice) * 1000) / 10 : null,
     avgMargin: marginN ? Math.round((marginSum / marginN) * 10) / 10 : null,
     losses,
+    zeroCost,
   };
 }

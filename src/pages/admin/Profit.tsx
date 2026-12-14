@@ -19,6 +19,7 @@ const FILTERS: Record<string, { label: string; fn: (r: Row, min: number) => bool
   'margen-bajo': { label: 'Margen bajo (menor al mínimo)', fn: (r, min) => r.margin !== null && r.margin < min },
   'margen-alto': { label: 'Margen igual o mayor al mínimo', fn: (r, min) => r.margin !== null && r.margin >= min },
   'divisa-perdida': { label: 'Pérdida con precio divisa', fn: (r) => r.profitOffer !== null && r.profitOffer < 0 },
+  'costo-cero': { label: '⚠ Costo en cero (corregir)', fn: (r) => r.zeroCost },
   'sin-costo': { label: 'Sin costo cargado', fn: (r) => r.cost === null },
 };
 
@@ -106,6 +107,12 @@ export default function Profit() {
       {rows && allTotals && allTotals.withCost === 0 && (
         <p className="aviso">Todavía no hay costos guardados. Se llenan solos en la próxima carga del Excel (pestaña Cargar Excel).</p>
       )}
+      {rows && allTotals && allTotals.zeroCost > 0 && filtro !== 'costo-cero' && (
+        <p className="aviso aviso-error" role="alert">
+          <b>⚠ {allTotals.zeroCost === 1 ? '1 producto tiene' : `${allTotals.zeroCost} productos tienen`} el costo en cero</b> en el Excel. Corrígelo en tu sistema y vuelve a cargar el Excel; mientras tanto su utilidad y margen no son reales.{' '}
+          <button type="button" className="btn btn-secundario btn-chico" onClick={() => setParam('filtro', 'costo-cero')}>Ver cuáles</button>
+        </p>
+      )}
       {rows && allTotals && allTotals.withCost > 0 && sinCosto > 0 && (
         <p className="small muted">{sinCosto} productos no tienen costo (no venían con Costo Unitario en el último Excel).</p>
       )}
@@ -146,8 +153,9 @@ export default function Profit() {
             <div className="kpi"><b>{money(totals.stockPrice)}</b>inventario a precio transferencia</div>
             <div className="kpi"><b>{money(totals.stockProfit)}</b>utilidad del inventario (transferencia) · {pct(totals.stockMargin)}</div>
             <div className="kpi"><b>{money(totals.stockProfitOffer)}</b>utilidad del inventario (divisa)</div>
-            <div className="kpi"><b>{pct(totals.avgMargin)}</b>margen promedio por producto</div>
+            <div className="kpi"><b>{pct(totals.avgMargin)}</b>margen promedio por producto (sin los de costo en cero)</div>
             <div className="kpi"><b>{totals.losses}</b>con pérdida (transferencia)</div>
+            <div className="kpi"><b style={totals.zeroCost ? { color: 'var(--error)' } : undefined}>{totals.zeroCost}</b>⚠ con costo en cero (corregir)</div>
             <div className="kpi"><b>{list.filter((r) => r.margin !== null && r.margin < min).length}</b>con margen menor a {min} %</div>
           </div>
         </>
@@ -165,15 +173,18 @@ export default function Profit() {
           </thead>
           <tbody>
             {list.slice(0, shown).map((r) => (
-              <tr key={r.code}>
+              <tr key={r.code} style={r.zeroCost ? { background: 'rgba(220, 38, 38, 0.08)' } : undefined}>
                 <td><Link to={`/admin/productos/${encodeURIComponent(r.code)}`}>{r.code}</Link></td>
                 <td>{r.name}</td>
                 <td className="small">{r.category}</td>
                 <td className="num">{Number(r.stock)}</td>
-                <td className="num">{costText(r.cost)}</td>
+                <td className="num">
+                  {costText(r.cost)}
+                  {r.zeroCost && <span className="small" style={{ display: 'block', color: 'var(--error)', fontWeight: 600 }} title="El Excel trae Costo Unitario en cero: corrígelo">⚠ Corregir</span>}
+                </td>
                 <td className="num">{usd(r.price_max)}</td>
                 <td className="num" style={tone(r.profit)}>{usd(r.profit)}</td>
-                <td className="num" style={r.margin !== null && r.margin < min ? { color: 'var(--error)', fontWeight: 600 } : undefined}>{pct(r.margin)}</td>
+                <td className="num" style={r.margin !== null && r.margin < min ? { color: 'var(--error)', fontWeight: 600 } : undefined}>{r.zeroCost ? '—' : pct(r.margin)}</td>
                 <td className="num">{usd(r.price_offer)}</td>
                 <td className="num" style={tone(r.profitOffer)}>{usd(r.profitOffer)}{r.marginOffer !== null && <span className="small muted"> · {pct(r.marginOffer)}</span>}</td>
                 <td className="num">{r.profit === null || r.units <= 0 ? '—' : money(r.profit * r.units)}</td>

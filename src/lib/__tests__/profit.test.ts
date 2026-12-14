@@ -33,5 +33,14 @@ describe('utilidad', () => {
     expect(t.stockProfitOffer).toBe(6);
     expect(t.stockMargin).toBe(40);
     expect(t.avgMargin).toBe(10); // (40 + -20) / 2
+    expect(t.zeroCost).toBe(0);
+  });
+
+  it('marca el costo en cero para corregirlo y no lo cuenta en el margen promedio', () => {
+    const cero = profitOf({ stock: 1, price_max: 10, price_offer: 9, cost: 0 });
+    expect(cero.zeroCost).toBe(true);
+    const t = totalsOf([cero, profitOf({ stock: 1, price_max: 10, price_offer: 9, cost: 7 })]);
+    expect(t.zeroCost).toBe(1);
+    expect(t.avgMargin).toBe(30);
   });
 });
