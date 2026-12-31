@@ -2,23 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import { ZINLI } from '../config';
 import { bs, usd } from '../lib/format';
 import { logCategory, logWhatsApp } from '../lib/stats';
-import { parseAmount, zinliLink, zinliPct, zinliQuote, fetchZinliRate, type ZinliPay } from '../lib/zinli';
+import { parseAmount, zinliLink, zinliPct, zinliQuote, fetchZinliRate, type ZinliPay, type ZinliRate } from '../lib/zinli';
 
 /** Recargas Zinli: el cliente simula cuánto paga y sigue por WhatsApp con el cálculo ya escrito. */
 export default function Zinli() {
-  const [rate, setRate] = useState<number | null>();
+  const [tasa, setTasa] = useState<ZinliRate | null>();
+  const rate = tasa?.value;
   const monto = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('50');
   const [pay, setPay] = useState<ZinliPay>('bs');
   const amount = parseAmount(text);
-  const waiting = pay === 'bs' && rate === undefined;
+  const waiting = pay === 'bs' && tasa === undefined;
   const q = amount === null ? null : zinliQuote(amount, pay, rate);
 
   useEffect(() => {
     document.title = 'Recargas Zinli | DYM TECH';
     logCategory(ZINLI.name);
     let alive = true;
-    fetchZinliRate().then((r) => alive && setRate(r));
+    fetchZinliRate().then((r) => alive && setTasa(r));
     return () => {
       alive = false;
       document.title = 'DYM TECH | Tecnología en Yaritagua con envíos a toda Venezuela';
@@ -64,7 +65,7 @@ export default function Zinli() {
             : <p className="aviso">Con divisa o USDT la recarga mínima es de {usd(ZINLI.usd.min)}. Para este monto puedes pagar en bolívares (comisión {zinliPct(amount, 'bs')} %).</p>}
         </div>
         {q && (waiting ? <button type="button" className="btn btn-primario btn-bloque" disabled>Consultando tasa…</button> : <a className="btn btn-primario btn-bloque" href={zinliLink(q, pay)} target="_blank" rel="noopener noreferrer" onClick={() => logWhatsApp('zinli')}>Pedir mi recarga por WhatsApp</a>)}
-        <p className="small muted" style={{ margin: 0 }}>{q?.totalBs && rate ? `Calculado a ${bs(rate)} por dólar (promedio USDT). ` : ''}{pay === 'bs' && rate === null ? 'El total en bolívares te lo damos por WhatsApp con la tasa del momento. ' : ''}Es una simulación: confirmamos el total por WhatsApp antes de que pagues.</p>
+        <p className="small muted" style={{ margin: 0 }}>{q?.totalBs && rate ? `Calculado a ${bs(rate)} por dólar (promedio USDT). ` : ''}{q?.totalBs && tasa ? <><b>{tasa.note}</b> (hora de Venezuela). </> : ''}{pay === 'bs' && tasa === null ? 'El total en bolívares te lo damos por WhatsApp con la tasa del momento. ' : ''}Es una simulación: confirmamos el total por WhatsApp antes de que pagues.</p>
       </section>
       <section>
         <h2>Nuestras comisiones</h2>

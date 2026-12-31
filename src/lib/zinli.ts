@@ -18,26 +18,38 @@ export function zinliRate(r: Pick<Rates, 'usdt_prom' | 'usdt_prom_at'> | null, n
   return now - Date.parse(r.usdt_prom_at) <= ZINLI.rateMaxHours * 3600_000 ? r.usdt_prom : null;
 }
 
+export interface ZinliRate {
+  value: number;
+  note: string; // de cuándo es, para el cliente
+}
+
+/** "31/12/2026, 12:00 p. m." en hora de Venezuela. */
+export const rateTime = (at: number | string) =>
+  new Date(at).toLocaleString('es-VE', { timeZone: 'America/Caracas', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+
 /** Promedio (compra y venta) de la respuesta de alcambio.app; null si no sirve o si se aleja más de ±50 % del guardado. */
-export function parseUsdtProm(body: unknown, saved: number | null): number | null {
-  const a = (body as { data?: { getBinanceP2PAverages?: { sellAverage?: unknown; buyAverage?: unknown } } } | null)?.data?.getBinanceP2PAverages;
+export function parseUsdtProm(body: unknown, saved: number | null): ZinliRate | null {
+  const a = (body as { data?: { getBinanceP2PAverages?: { sellAverage?: unknown; buyAverage?: unknown; effectiveFrom?: unknown } } } | null)?.data?.getBinanceP2PAverages;
   if (typeof a?.sellAverage !== 'number' || typeof a.buyAverage !== 'number' || !(a.sellAverage > 0) || !(a.buyAverage > 0)) return null;
   const v = Math.round((a.sellAverage + a.buyAverage) * 50) / 100;
-  return saved && (v > saved * 1.5 || v < saved * 0.5) ? null : v;
+  return saved && (v > saved * 1.5 || v < saved * 0.5) ? null : { value: v, note: typeof a.effectiveFrom === 'number' ? `Tasa actualizada: ${rateTime(a.effectiveFrom)}` : `Tasa consultada: ${rateTime(Date.now())}` };
 }
 
 /** Tasa del momento: la consulta en alcambio.app y, si no responde a tiempo, usa la última guardada por la base de datos. */
-export async function fetchZinliRate(): Promise<number | null> {
+export async function fetchZinliRate(): Promise<ZinliRate | null> {
   const [body, rates] = await Promise.all([
     fetch(ZINLI.rateUrl, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: '{"query":"{getBinanceP2PAverages{sellAverage buyAverage}}"}',
+      body: '{"query":"{getBinanceP2PAverages{sellAverage buyAverage effectiveFrom}}"}',
       signal: AbortSignal.timeout(ZINLI.rateWaitMs),
     }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     fetchRates().catch(() => null),
   ]);
-  return parseUsdtProm(body, rates?.usdt_prom ?? null) ?? zinliRate(rates);
+  const live = parseUsdtProm(body, rates?.usdt_prom ?? null);
+  if (live) return live;
+  const saved = zinliRate(rates);
+  return saved && rates?.usdt_prom_at ? { value: saved, note: `Tasa consultada: ${rateTime(rates.usdt_prom_at)}` } : null;
 }
 
 /** Monto escrito por el cliente: acepta coma o punto. null si no es válido. */
