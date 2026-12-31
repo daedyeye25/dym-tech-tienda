@@ -11,6 +11,7 @@ import History from './History';
 import BulkImages from './BulkImages';
 import Settings from './Settings';
 import Variants from './Variants';
+import Categories from './Categories';
 import Stats from './Stats';
 import Banners from './Banners';
 import Review from './Review';
@@ -63,6 +64,7 @@ export default function Admin() {
         {porRevisar > 0 && <NavLink to="/admin/revisar">Por revisar <span className="contador">{porRevisar}</span></NavLink>}
         <NavLink to="/admin/imagenes">Imágenes masivas</NavLink>
         <NavLink to="/admin/variantes">Variantes</NavLink>
+        <NavLink to="/admin/categorias">Categorías</NavLink>
         <NavLink to="/admin/banners">Banners</NavLink>
         <NavLink to="/admin/fotos">Fotos de la tienda</NavLink>
         <NavLink to="/admin/utilidad">Utilidad</NavLink>
@@ -79,6 +81,7 @@ export default function Admin() {
         <Route path="revisar" element={<Review />} />
         <Route path="imagenes" element={<BulkImages />} />
         <Route path="variantes" element={<Variants />} />
+        <Route path="categorias" element={<Categories />} />
         <Route path="banners" element={<Banners />} />
         <Route path="fotos" element={<StorePhotos />} />
         <Route path="utilidad" element={<Profit />} />

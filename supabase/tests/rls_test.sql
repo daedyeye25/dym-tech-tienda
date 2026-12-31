@@ -130,3 +130,20 @@ reset role;
 update public.search_log set created_at = now() - interval '91 days' where term = 'forros';
 insert into public.search_log (kind, term) values ('categoria', 'cables y cargadores');
 select 'orden sin visitas viejas (esperado {"Cables y Cargadores",Forros})' as t, public.category_ranking();
+
+-- 8) Categorías principales: el admin escribe, todos leen, y la principal suma las visitas de sus subcategorías.
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+set role authenticated;
+insert into public.category_parents values ('Forros', 'Accesorios'), ('Cables y Cargadores', 'Accesorios');
+insert into public.category_parents values ('Forros2', 'Forros2');  -- debe fallar
+reset role;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+set role authenticated;
+insert into public.category_parents values ('Almacenamiento', 'X');  -- debe fallar (no es admin)
+delete from public.category_parents;                                 -- 0 filas
+reset role;
+set role anon;
+delete from public.category_parents;                                 -- debe fallar
+select 'anon lee principales (esperado 2)' as t, count(*) from public.category_parents;
+select 'orden con principal (esperado {Accesorios,"Cables y Cargadores",Forros})' as t, public.category_ranking();
+reset role;

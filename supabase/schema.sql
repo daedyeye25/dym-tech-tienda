@@ -471,29 +471,58 @@ alter table public.search_log add constraint search_log_kind_check
   check (kind in ('busqueda', 'consulta', 'visita', 'vista', 'categoria', 'whatsapp'));
 
 -- ---------------------------------------------------------------------
+-- Categorías principales (pedido de Daniel 2026-12-31): cada fila mete una
+-- categoría del Excel dentro de una principal, que puede ser otra categoría
+-- o un nombre nuevo. Se edita en la pestaña "Categorías" del panel.
+-- ---------------------------------------------------------------------
+create table if not exists public.category_parents (
+  category  text primary key check (length(category) between 1 and 100),
+  parent    text not null check (length(btrim(parent)) between 1 and 100),
+  check (category <> parent)
+);
+alter table public.category_parents enable row level security;
+revoke all on public.category_parents from anon, authenticated;
+grant select on public.category_parents to anon, authenticated;
+grant insert, update, delete on public.category_parents to authenticated;
+drop policy if exists category_parents_public_read on public.category_parents;
+create policy category_parents_public_read on public.category_parents
+  for select to anon, authenticated using (true);
+drop policy if exists category_parents_admin_write on public.category_parents;
+create policy category_parents_admin_write on public.category_parents
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ---------------------------------------------------------------------
 -- Orden del menú de categorías (pedido de Daniel 2026-12-31): de la más a la
 -- menos visitada en los últimos 90 días. Suma las entradas a la categoría y los
--- productos vistos de esa categoría. Es pública, pero solo entrega los
--- nombres en orden: las cifras siguen siendo solo del admin.
+-- productos vistos de esa categoría; una principal suma también lo de sus
+-- subcategorías. Es pública, pero solo entrega los nombres en orden: las
+-- cifras siguen siendo solo del admin.
 -- ---------------------------------------------------------------------
 create or replace function public.category_ranking()
 returns text[]
 language sql stable security definer set search_path = ''
 as $$
-  with cats as (
-    select distinct category from public.products where visible
+  with nombres as (
+    select category as nombre from public.products where visible
+    union
+    select g.parent from public.category_parents g
+      join public.products p on p.category = g.category and p.visible
   ), visitas as (
-    select p.category
+    select p.category as nombre
       from public.search_log l join public.products p on p.code = l.code
      where l.kind = 'vista' and l.created_at > now() - interval '90 days'
     union all
-    select c.category
-      from public.search_log l join cats c on lower(c.category) = l.term
+    select n.nombre
+      from public.search_log l join nombres n on lower(n.nombre) = l.term
      where l.kind = 'categoria' and l.created_at > now() - interval '90 days'
+  ), sumadas as (
+    select nombre from visitas
+    union all
+    select g.parent from visitas v join public.category_parents g on g.category = v.nombre
   ), totales as (
-    select category, count(*) as n from visitas join cats using (category) group by category
+    select nombre, count(*) as n from sumadas join nombres using (nombre) group by nombre
   )
-  select coalesce(array_agg(category order by n desc, category), '{}') from totales
+  select coalesce(array_agg(nombre order by n desc, nombre), '{}') from totales
 $$;
 revoke all on function public.category_ranking() from public;
 grant execute on function public.category_ranking() to anon, authenticated;
