@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import { groupSizes, onePerGroup } from '../lib/variants';
 import { logCategory, logEvent, logWhatsApp } from '../lib/stats';
-import { PAGE_SIZE } from '../config';
+import { PAGE_SIZE, ZINLI } from '../config';
 import { isSoldOut } from '../lib/format';
 import { matches, parseQuery, relevance } from '../lib/search';
 import { useCatalog } from '../lib/useCatalog';
@@ -25,7 +25,8 @@ const SORTS: Record<string, { label: string; fn: (a: ProductListItem, b: Product
 
 export default function Catalog() {
   const { data: products, error, loading: loadingProducts } = useCatalog();
-  const { menu, parents, ready } = useCategoryMenu(products);
+  const { menu: todoElMenu, parents, ready } = useCategoryMenu(products);
+  const menu = todoElMenu.filter((m) => m.name !== ZINLI.name); // Zinli tiene su propia página, no productos
   // Los productos se muestran cuando ya se sabe qué subcategorías tiene cada principal.
   const data = ready ? products : null;
   const loading = loadingProducts || (!error && !data);

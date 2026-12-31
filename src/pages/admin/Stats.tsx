@@ -7,7 +7,8 @@ const WA_LABEL: Record<string, string> = {
   contacto: 'Botón Contáctanos',
   compartir: 'Compartir producto',
   categoria: 'Compartir categoría',
-  banner: 'Banner (p. ej. recargas Zinli)',
+  banner: 'Banner',
+  zinli: 'Recargas Zinli (simulador)',
 };
 
 const DEVICE_LABEL: Record<string, string> = { telefono: 'Teléfono', pc: 'Computador', tablet: 'Tablet' };

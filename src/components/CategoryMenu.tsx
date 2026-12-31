@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ZINLI } from '../config';
 import type { MenuItem } from '../lib/categories';
 
-const url = (c: string) => `/catalogo?cat=${encodeURIComponent(c)}`;
+const url = (c: string) => c === ZINLI.name ? ZINLI.path : `/catalogo?cat=${encodeURIComponent(c)}`;
 
 /**
  * Barra de categorías: una sola fila, con flechas a los lados cuando hay más (sirve con cualquier cantidad).

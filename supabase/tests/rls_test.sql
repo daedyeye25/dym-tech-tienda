@@ -147,3 +147,7 @@ delete from public.category_parents;                                 -- debe fal
 select 'anon lee principales (esperado 2)' as t, count(*) from public.category_parents;
 select 'orden con principal (esperado {Accesorios,"Cables y Cargadores",Forros})' as t, public.category_ranking();
 reset role;
+
+-- 9) Recargas Zinli cuenta como una categoría más en el orden.
+insert into public.search_log (kind, term) select 'categoria', 'recargas zinli' from generate_series(1, 9);
+select 'orden con Zinli (esperado primero "Recargas Zinli")' as t, public.category_ranking();

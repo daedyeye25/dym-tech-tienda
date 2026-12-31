@@ -8,7 +8,9 @@ import Catalog from './pages/Catalog';
 import ProductPage from './pages/ProductPage';
 import CartPage from './pages/CartPage';
 import Checkout from './pages/Checkout';
+import Zinli from './pages/Zinli';
 import NotFound from './pages/NotFound';
+import { ZINLI } from './config';
 import { supabaseConfigured } from './lib/supabase';
 import { logVisit } from './lib/stats';
 
@@ -42,6 +44,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/catalogo" element={<Catalog />} />
             <Route path="/producto/:code" element={<ProductPage />} />
+            <Route path={ZINLI.path} element={<Zinli />} />
             <Route path="/carrito" element={<CartPage />} />
             <Route path="/pedido" element={<Checkout />} />
             <Route path="/admin/*" element={<Admin />} />

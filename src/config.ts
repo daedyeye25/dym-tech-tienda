@@ -91,3 +91,18 @@ export const REVIEWS = [
   { name: 'Juan Pablo C.', text: 'Excelente lugar de tecnología bueno empleados buenos productos y buenos precios, tiene mucha variedad en sus productos' },
   { name: 'José M.', text: 'Buena atención y buenos precios' },
 ] as const;
+
+/**
+ * Recargas Zinli (tarifas de Daniel, 2026-12-07): comisión sobre el monto a recargar.
+ * En Bs, 10 % por debajo de $100 y 8 % desde $100. En divisa o USDT, 5 % desde $20.
+ */
+export const ZINLI = {
+  name: 'Recargas Zinli', // nombre en el menú de categorías
+  path: '/zinli',
+  bs: { pct: 10, pctFrom100: 8 },
+  usd: { pct: 5, min: 20 },
+  /** Tasa para pasar el total a bolívares: 'tasa_bcv' (automática) o 'usdt' (la que se escribe en Ajustes). */
+  rate: 'tasa_bcv' as 'tasa_bcv' | 'usdt',
+  suggestions: [20, 50, 100, 200],
+  max: 10000,
+};

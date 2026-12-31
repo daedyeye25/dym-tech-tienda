@@ -3,6 +3,7 @@
 // la principal puede ser una categoría del Excel o un nombre nuevo. Hay un solo nivel.
 
 import { useEffect, useMemo, useState } from 'react';
+import { ZINLI } from '../config';
 import { supabase } from './supabase';
 import type { ProductListItem } from './types';
 import { categoriesOf, isMainCategory } from './useCatalog';
@@ -87,7 +88,7 @@ let cache: Promise<MenuData> | null = null;
 const fetchMenuData = () =>
   (cache ??= Promise.all([fetchRanking(), orElse(fetchParents(), new Map() as Parents)]).then(([ranking, parents]) => ({ ranking, parents })));
 
-/** Menú de la tienda. `ready` es falso mientras carga. */
+/** Menú de la tienda, con las recargas Zinli como una categoría más. `ready` es falso mientras carga. */
 export function useCategoryMenu(list: ProductListItem[] | null): { menu: MenuItem[]; parents: Parents; ready: boolean } {
   const [data, setData] = useState<MenuData | null>(null);
   useEffect(() => {
@@ -99,7 +100,7 @@ export function useCategoryMenu(list: ProductListItem[] | null): { menu: MenuIte
   }, []);
   return useMemo(() => {
     const parents: Parents = data?.parents ?? new Map();
-    return { menu: list && data ? buildMenu(categoriesOf(list), parents, data.ranking) : [], parents, ready: Boolean(data) };
+    return { menu: list && data ? buildMenu([...categoriesOf(list), ZINLI.name], parents, data.ranking) : [], parents, ready: Boolean(data) };
   }, [list, data]);
 }
 

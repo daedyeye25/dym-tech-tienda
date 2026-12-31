@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCartCount } from '../lib/cart';
+import { ZINLI } from '../config';
 import AnnouncementBar from './AnnouncementBar';
 import CategoryMenu from './CategoryMenu';
 import { useCatalog } from '../lib/useCatalog';
@@ -72,7 +73,7 @@ export default function Header() {
             </Link>
           </nav>
         </div>
-        {!isAdmin && menu.length > 0 && <CategoryMenu menu={menu} current={pathname === '/catalogo' ? currentCat ?? '' : null} />}
+        {!isAdmin && menu.length > 0 && <CategoryMenu menu={menu} current={pathname === ZINLI.path ? ZINLI.name : pathname === '/catalogo' ? currentCat ?? '' : null} />}
       </header>
     </>
   );
