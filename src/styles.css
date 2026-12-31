@@ -655,3 +655,6 @@ h1, h2 { letter-spacing: 0.03em; }
 .cat-fijas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .cat-fijas li { display: flex; align-items: center; gap: 6px; }
 .cat-fijas li > span { flex: 1; font-weight: 600; font-size: 0.9rem; }
+.zinli-total > span.zinli-espera:last-child { display: flex; min-height: 44px; align-items: center; gap: 8px; font-weight: 600; }
+.zinli-espera::before { content: ''; width: 16px; height: 16px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: zinli-giro .8s linear infinite; }
+@keyframes zinli-giro { to { transform: rotate(360deg); } }

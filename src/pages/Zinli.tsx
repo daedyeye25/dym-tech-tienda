@@ -1,24 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { ZINLI } from '../config';
 import { bs, usd } from '../lib/format';
-import { useRates } from '../lib/rates';
 import { logCategory, logWhatsApp } from '../lib/stats';
-import { parseAmount, zinliLink, zinliPct, zinliQuote, zinliRate, type ZinliPay } from '../lib/zinli';
+import { parseAmount, zinliLink, zinliPct, zinliQuote, fetchZinliRate, type ZinliPay } from '../lib/zinli';
 
 /** Recargas Zinli: el cliente simula cuánto paga y sigue por WhatsApp con el cálculo ya escrito. */
 export default function Zinli() {
-  const rates = useRates();
+  const [rate, setRate] = useState<number | null>();
   const monto = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('50');
   const [pay, setPay] = useState<ZinliPay>('bs');
   const amount = parseAmount(text);
-  const rate = zinliRate(rates);
+  const waiting = pay === 'bs' && rate === undefined;
   const q = amount === null ? null : zinliQuote(amount, pay, rate);
 
   useEffect(() => {
     document.title = 'Recargas Zinli | DYM TECH';
     logCategory(ZINLI.name);
+    let alive = true;
+    fetchZinliRate().then((r) => alive && setRate(r));
     return () => {
+      alive = false;
       document.title = 'DYM TECH | Tecnología en Yaritagua con envíos a toda Venezuela';
     };
   }, []);
@@ -52,15 +54,17 @@ export default function Zinli() {
               <div><span className="small muted">Comisión ({q.pct} %)</span><b>{usd(q.fee)}</b></div>
               <div className="krece-total zinli-total">
                 <span className="small muted">Total a pagar</span>
-                <span><b>{q.totalBs ? bs(q.totalBs) : usd(q.total)}</b>{q.totalBs && <span className="small muted">equivale a {usd(q.total)}</span>}</span>
+                {waiting
+                  ? <span className="zinli-espera">Consultando tasa…</span>
+                  : <span><b>{q.totalBs ? bs(q.totalBs) : usd(q.total)}</b>{q.totalBs && <span className="small muted">equivale a {usd(q.total)}</span>}</span>}
               </div>
             </div>
           ) : amount === null
             ? <p className="aviso">Escribe el monto que quieras en dólares, por ejemplo 35.</p>
             : <p className="aviso">Con divisa o USDT la recarga mínima es de {usd(ZINLI.usd.min)}. Para este monto puedes pagar en bolívares (comisión {zinliPct(amount, 'bs')} %).</p>}
         </div>
-        {q && <a className="btn btn-primario btn-bloque" href={zinliLink(q, pay)} target="_blank" rel="noopener noreferrer" onClick={() => logWhatsApp('zinli')}>Pedir mi recarga por WhatsApp</a>}
-        <p className="small muted" style={{ margin: 0 }}>{q?.totalBs && rate ? `Calculado a ${bs(rate)} por dólar (promedio USDT). ` : ''}{rates && pay === 'bs' && !rate ? 'El total en bolívares te lo damos por WhatsApp con la tasa del momento. ' : ''}Es una simulación: confirmamos el total por WhatsApp antes de que pagues.</p>
+        {q && (waiting ? <button type="button" className="btn btn-primario btn-bloque" disabled>Consultando tasa…</button> : <a className="btn btn-primario btn-bloque" href={zinliLink(q, pay)} target="_blank" rel="noopener noreferrer" onClick={() => logWhatsApp('zinli')}>Pedir mi recarga por WhatsApp</a>)}
+        <p className="small muted" style={{ margin: 0 }}>{q?.totalBs && rate ? `Calculado a ${bs(rate)} por dólar (promedio USDT). ` : ''}{pay === 'bs' && rate === null ? 'El total en bolívares te lo damos por WhatsApp con la tasa del momento. ' : ''}Es una simulación: confirmamos el total por WhatsApp antes de que pagues.</p>
       </section>
       <section>
         <h2>Nuestras comisiones</h2>

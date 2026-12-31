@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAmount, zinliLink, zinliQuote, zinliRate } from '../zinli.ts';
+import { parseAmount, parseUsdtProm, zinliLink, zinliQuote, zinliRate } from '../zinli.ts';
 
 describe('zinliQuote', () => {
   it('en Bs cobra 10 % por debajo de $100 y 8 % desde $100', () => {
@@ -21,6 +21,15 @@ describe('zinliQuote', () => {
     expect(zinliRate({ usdt_prom: 1120.87, usdt_prom_at: at }, Date.parse('2027-01-02T15:00:00Z'))).toBe(1120.87);
     expect(zinliRate({ usdt_prom: 1120.87, usdt_prom_at: at }, Date.parse('2027-01-02T17:00:00Z'))).toBeNull();
     expect(zinliRate(null)).toBeNull();
+  });
+  it('lee el promedio del momento y descarta respuestas raras', () => {
+    const body = (sellAverage: unknown, buyAverage: unknown) => ({ data: { getBinanceP2PAverages: { sellAverage, buyAverage } } });
+    expect(parseUsdtProm(body(1120.56, 1121.17), 1100)).toBe(1120.87);
+    expect(parseUsdtProm(body(1120.56, 1121.17), null)).toBe(1120.87);
+    expect(parseUsdtProm(body(9, 9), 1100)).toBeNull();
+    expect(parseUsdtProm(body(0, 1121), null)).toBeNull();
+    expect(parseUsdtProm({ errors: [] }, 1100)).toBeNull();
+    expect(parseUsdtProm(null, 1100)).toBeNull();
   });
   it('el mensaje lleva el cálculo', () => {
     const t = decodeURIComponent(zinliLink(zinliQuote(50, 'bs', 950)!, 'bs'));
