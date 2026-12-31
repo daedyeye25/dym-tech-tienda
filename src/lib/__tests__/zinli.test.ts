@@ -24,8 +24,9 @@ describe('zinliQuote', () => {
   });
   it('lee el promedio del momento y descarta respuestas raras', () => {
     const body = (sellAverage: unknown, buyAverage: unknown) => ({ data: { getBinanceP2PAverages: { sellAverage, buyAverage } } });
-    expect(parseUsdtProm(body(1120.56, 1121.17), 1100)).toBe(1120.87);
-    expect(parseUsdtProm(body(1120.56, 1121.17), null)).toBe(1120.87);
+    expect(parseUsdtProm(body(1120.56, 1121.17), 1100)?.value).toBe(1120.87);
+    expect(parseUsdtProm(body(1120.56, 1121.17), null)?.value).toBe(1120.87);
+    expect(parseUsdtProm({ data: { getBinanceP2PAverages: { sellAverage: 1120, buyAverage: 1120, effectiveFrom: Date.parse('2026-12-31T16:00:00Z') } } }, null)?.note).toMatch(/^Tasa actualizada: 31\/12\/2026, 12:00/);
     expect(parseUsdtProm(body(9, 9), 1100)).toBeNull();
     expect(parseUsdtProm(body(0, 1121), null)).toBeNull();
     expect(parseUsdtProm({ errors: [] }, 1100)).toBeNull();
