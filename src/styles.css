@@ -264,9 +264,17 @@ h1, h2 { letter-spacing: 0.03em; }
 .header-buscar input { flex: 1; border: 0; background: transparent; outline: none; height: 100%; color: var(--texto); min-width: 0; }
 @media (min-width: 760px) { .header-buscar { display: flex; } }
 .menu-categorias { border-top: 1px solid var(--borde); background: var(--superficie); }
-.menu-categorias .contenedor { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding-top: 6px; padding-bottom: 6px; }
-.menu-categorias .contenedor::-webkit-scrollbar { display: none; }
-.menu-categorias a { flex: none; color: var(--texto-2); text-decoration: none; font-size: 0.82rem; font-weight: 600; padding: 7px 12px; border-radius: 999px; white-space: nowrap; }
+.menu-categorias .contenedor { display: flex; align-items: flex-start; gap: 8px; padding-top: 6px; padding-bottom: 6px; }
+/* Celular: una fila que se desliza y el botón "Ver todas". Desde 760 px: hasta dos filas; si hay más, el mismo botón las muestra todas. */
+.menu-lista { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.menu-lista::-webkit-scrollbar { display: none; }
+.menu-lista.abierta { flex-wrap: wrap; max-height: 55vh; overflow-y: auto; }
+.menu-ver-todas { flex: none; border: 1px solid var(--borde); background: var(--superficie-2); color: var(--texto); font: inherit; font-size: 0.78rem; font-weight: 700; padding: 6px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+@media (min-width: 760px) {
+  .menu-lista { flex-wrap: wrap; gap: 2px 4px; }
+  .menu-lista:not(.abierta) { max-height: 70px; overflow: hidden; }
+}
+.menu-categorias a { flex: none; color: var(--texto-2); text-decoration: none; font-size: 0.82rem; font-weight: 600; line-height: 20px; padding: 7px 12px; border-radius: 999px; white-space: nowrap; }
 .menu-categorias a:hover { color: var(--texto); background: var(--superficie-2); }
 .menu-categorias a.activa { color: var(--marino); background: #fde7d6; }
 

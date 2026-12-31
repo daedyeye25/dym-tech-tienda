@@ -3,7 +3,7 @@
 
 import { supabase } from './supabase';
 
-export type LogKind = 'busqueda' | 'consulta' | 'visita' | 'vista' | 'whatsapp';
+export type LogKind = 'busqueda' | 'consulta' | 'visita' | 'vista' | 'categoria' | 'whatsapp';
 
 /** De dónde salió el clic a WhatsApp. */
 export type WhatsAppSource = 'contacto' | 'compartir' | 'categoria' | 'pedido' | 'banner';
@@ -113,6 +113,9 @@ export const logVisit = () =>
 
 /** Producto visto (una vez por sesión para cada producto). */
 export const logView = (code: string, name: string) => logEvent('vista', name, { code });
+
+/** Categoría visitada (una vez por sesión para cada una). Con esto se ordena el menú. */
+export const logCategory = (category: string) => logEvent('categoria', category);
 
 /** Cada clic a WhatsApp cuenta (no se agrupa por sesión). */
 export const logWhatsApp = (source: WhatsAppSource, code?: string) => logEvent('whatsapp', source, { code, always: true });
