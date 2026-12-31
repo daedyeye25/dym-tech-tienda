@@ -6,6 +6,8 @@ export interface Rates {
   bcv: number | null; // Precio BCV (Bs por USD) para Krece
   tasa_bcv: number | null; // Tasa BCV oficial (se actualiza sola): precio en Bs = tasa × precio transferencia
   tasa_bcv_at?: string | null;
+  usdt_prom: number | null; // Promedio USDT de alcambio.app (se actualiza solo): total en Bs de las recargas Zinli
+  usdt_prom_at?: string | null;
   krece_on: boolean; // interruptor general de Krece en la tienda
   cashea_on: boolean; // interruptor general de Cashea
   avisos: string[]; // mensajes que rotan en la barra superior
@@ -18,9 +20,9 @@ let cache: Promise<Rates> | null = null;
 /** Tasas para Krece/Cashea. Se piden una vez por visita. */
 export function fetchRates(): Promise<Rates> {
   cache ??= (async () => {
-    const { data, error } = await supabase.from('rates').select('usdt,bcv,tasa_bcv,tasa_bcv_at,krece_on,cashea_on,avisos,avisos_segundos,updated_at').maybeSingle();
+    const { data, error } = await supabase.from('rates').select('usdt,bcv,tasa_bcv,tasa_bcv_at,usdt_prom,usdt_prom_at,krece_on,cashea_on,avisos,avisos_segundos,updated_at').maybeSingle();
     if (error) throw error;
-    return { usdt: data?.usdt != null ? Number(data.usdt) : null, bcv: data?.bcv != null ? Number(data.bcv) : null, tasa_bcv: data?.tasa_bcv != null ? Number(data.tasa_bcv) : null, tasa_bcv_at: data?.tasa_bcv_at, krece_on: data?.krece_on !== false, cashea_on: data?.cashea_on !== false, avisos: Array.isArray(data?.avisos) ? data.avisos.filter((a: unknown) => typeof a === 'string' && a.trim()) : [], avisos_segundos: Number(data?.avisos_segundos) || 4, updated_at: data?.updated_at };
+    return { usdt: data?.usdt != null ? Number(data.usdt) : null, bcv: data?.bcv != null ? Number(data.bcv) : null, tasa_bcv: data?.tasa_bcv != null ? Number(data.tasa_bcv) : null, tasa_bcv_at: data?.tasa_bcv_at, usdt_prom: data?.usdt_prom != null ? Number(data.usdt_prom) : null, usdt_prom_at: data?.usdt_prom_at, krece_on: data?.krece_on !== false, cashea_on: data?.cashea_on !== false, avisos: Array.isArray(data?.avisos) ? data.avisos.filter((a: unknown) => typeof a === 'string' && a.trim()) : [], avisos_segundos: Number(data?.avisos_segundos) || 4, updated_at: data?.updated_at };
   })().catch((e) => {
     cache = null;
     throw e;

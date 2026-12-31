@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAmount, zinliLink, zinliQuote } from '../zinli.ts';
+import { parseAmount, zinliLink, zinliQuote, zinliRate } from '../zinli.ts';
 
 describe('zinliQuote', () => {
   it('en Bs cobra 10 % por debajo de $100 y 8 % desde $100', () => {
@@ -15,6 +15,12 @@ describe('zinliQuote', () => {
     expect(parseAmount('25,5')).toBe(25.5);
     expect(parseAmount(' 100 ')).toBe(100);
     for (const s of ['', '0', '-5', 'abc', '1.000,50', '99999']) expect(parseAmount(s)).toBeNull();
+  });
+  it('no usa un promedio USDT viejo', () => {
+    const at = '2026-12-31T16:00:00Z';
+    expect(zinliRate({ usdt_prom: 1120.87, usdt_prom_at: at }, Date.parse('2027-01-02T15:00:00Z'))).toBe(1120.87);
+    expect(zinliRate({ usdt_prom: 1120.87, usdt_prom_at: at }, Date.parse('2027-01-02T17:00:00Z'))).toBeNull();
+    expect(zinliRate(null)).toBeNull();
   });
   it('el mensaje lleva el cálculo', () => {
     const t = decodeURIComponent(zinliLink(zinliQuote(50, 'bs', 950)!, 'bs'));
