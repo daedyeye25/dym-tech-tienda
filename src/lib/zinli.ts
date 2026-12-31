@@ -12,7 +12,7 @@ export interface ZinliQuote {
   totalBs: number | null; // solo si paga en Bs y hay tasa
 }
 
-/** Promedio USDT vigente; null si falta o si lleva demasiado sin actualizarse. */
+/** Precio USDT guardado y vigente; null si falta o si lleva demasiado sin actualizarse. */
 export function zinliRate(r: Pick<Rates, 'usdt_prom' | 'usdt_prom_at'> | null, now = Date.now()): number | null {
   if (!r?.usdt_prom || !r.usdt_prom_at) return null;
   return now - Date.parse(r.usdt_prom_at) <= ZINLI.rateMaxHours * 3600_000 ? r.usdt_prom : null;
@@ -27,11 +27,11 @@ export interface ZinliRate {
 export const rateTime = (at: number | string) =>
   new Date(at).toLocaleString('es-VE', { timeZone: 'America/Caracas', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
 
-/** Promedio (compra y venta) de la respuesta de alcambio.app; null si no sirve o si se aleja más de ±50 % del guardado. */
+/** El precio más alto entre compra y venta de la respuesta de alcambio.app; null si no sirve o si se aleja más de ±50 % del guardado. */
 export function parseUsdtProm(body: unknown, saved: number | null): ZinliRate | null {
   const a = (body as { data?: { getBinanceP2PAverages?: { sellAverage?: unknown; buyAverage?: unknown; effectiveFrom?: unknown } } } | null)?.data?.getBinanceP2PAverages;
   if (typeof a?.sellAverage !== 'number' || typeof a.buyAverage !== 'number' || !(a.sellAverage > 0) || !(a.buyAverage > 0)) return null;
-  const v = Math.round((a.sellAverage + a.buyAverage) * 50) / 100;
+  const v = Math.round(Math.max(a.sellAverage, a.buyAverage) * 100) / 100;
   return saved && (v > saved * 1.5 || v < saved * 0.5) ? null : { value: v, note: typeof a.effectiveFrom === 'number' ? `Tasa actualizada: ${rateTime(a.effectiveFrom)}` : `Tasa consultada: ${rateTime(Date.now())}` };
 }
 

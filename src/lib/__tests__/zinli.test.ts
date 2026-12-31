@@ -16,16 +16,16 @@ describe('zinliQuote', () => {
     expect(parseAmount(' 100 ')).toBe(100);
     for (const s of ['', '0', '-5', 'abc', '1.000,50', '99999']) expect(parseAmount(s)).toBeNull();
   });
-  it('no usa un promedio USDT viejo', () => {
+  it('no usa un precio USDT viejo', () => {
     const at = '2026-12-31T16:00:00Z';
     expect(zinliRate({ usdt_prom: 1120.87, usdt_prom_at: at }, Date.parse('2027-01-02T15:00:00Z'))).toBe(1120.87);
     expect(zinliRate({ usdt_prom: 1120.87, usdt_prom_at: at }, Date.parse('2027-01-02T17:00:00Z'))).toBeNull();
     expect(zinliRate(null)).toBeNull();
   });
-  it('lee el promedio del momento y descarta respuestas raras', () => {
+  it('toma el más alto entre compra y venta y descarta respuestas raras', () => {
     const body = (sellAverage: unknown, buyAverage: unknown) => ({ data: { getBinanceP2PAverages: { sellAverage, buyAverage } } });
-    expect(parseUsdtProm(body(1120.56, 1121.17), 1100)?.value).toBe(1120.87);
-    expect(parseUsdtProm(body(1120.56, 1121.17), null)?.value).toBe(1120.87);
+    expect(parseUsdtProm(body(1120.56, 1121.17), 1100)?.value).toBe(1121.17);
+    expect(parseUsdtProm(body(1121.17, 1120.56), null)?.value).toBe(1121.17);
     expect(parseUsdtProm({ data: { getBinanceP2PAverages: { sellAverage: 1120, buyAverage: 1120, effectiveFrom: Date.parse('2026-12-31T16:00:00Z') } } }, null)?.note).toMatch(/^Tasa actualizada: 31\/12\/2026, 12:00/);
     expect(parseUsdtProm(body(9, 9), 1100)).toBeNull();
     expect(parseUsdtProm(body(0, 1121), null)).toBeNull();
