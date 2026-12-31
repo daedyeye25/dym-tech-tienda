@@ -18,7 +18,7 @@ export function useCatalog() {
   return { data, error, loading: !data && !error };
 }
 
-/** Categoría principal de la tienda (pedido de Daniel): va primero en la portada. */
+/** Categoría principal de la tienda (pedido de Daniel): va primero en el menú y en la portada. */
 export const MAIN_CATEGORY = 'Teléfonos';
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const isMainCategory = (c: string) => fold(c) === fold(MAIN_CATEGORY);
@@ -30,11 +30,11 @@ export function categoriesOf(list: ProductListItem[]): string[] {
   );
 }
 
-/** Ordena las categorías de la más a la menos visitada. Las que no tienen visitas quedan al final, en su orden original. */
+/** Teléfonos siempre primero (decidido por Daniel) y el resto de la más a la menos visitada. Las que no tienen visitas quedan al final, en su orden original. */
 export function sortByVisits(categories: string[], ranking: string[]): string[] {
   const pos = new Map(ranking.map((c, i) => [c, i]));
   const at = (c: string) => pos.get(c) ?? ranking.length;
-  return [...categories].sort((a, b) => at(a) - at(b));
+  return [...categories].sort((a, b) => Number(isMainCategory(b)) - Number(isMainCategory(a)) || at(a) - at(b));
 }
 
 const RANKING_KEY = 'dym-orden-categorias';
@@ -72,7 +72,7 @@ function fetchRanking(): Promise<string[]> {
   return ranking;
 }
 
-/** Categorías del menú, de la más a la menos visitada. Vacío mientras carga. */
+/** Categorías del menú: Teléfonos y luego de la más a la menos visitada. Vacío mientras carga. */
 export function useMenuCategories(list: ProductListItem[] | null): string[] {
   const [order, setOrder] = useState<string[] | null>(null);
   useEffect(() => {
