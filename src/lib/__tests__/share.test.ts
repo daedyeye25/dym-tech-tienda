@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.stubGlobal('window', { location: { origin: 'https://daedyeye25.github.io', pathname: '/dym-tech-tienda/', search: '?v=abc', hash: '#/x' } });
+vi.stubGlobal('window', { location: { origin: 'https://tiendasdymtech.com', pathname: '/', search: '?v=abc', hash: '#/x' } });
 const { contactLink, productUrl, shareLink, shareText } = await import('../share');
 
 describe('compartir por WhatsApp', () => {
   const p = { code: '01004', name: 'HONOR CHOICE T10 (4/64)', price_max: 38, price_offer: 32 };
   it('el enlace del producto es limpio', () => {
-    expect(productUrl('01004')).toBe('https://daedyeye25.github.io/dym-tech-tienda/#/producto/01004');
+    expect(productUrl('01004')).toBe('https://tiendasdymtech.com/#/producto/01004');
   });
   it('el texto pone primero transferencia y luego divisa', () => {
     const t = shareText(p);

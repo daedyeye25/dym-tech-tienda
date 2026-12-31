@@ -33,7 +33,7 @@ jobs:
           # Son datos públicos (la anon key la ve cualquier visitante), por eso van como variables.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-          VITE_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          VITE_SITE_URL: https://tiendasdymtech.com/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
