@@ -644,3 +644,11 @@ h1, h2 { letter-spacing: 0.03em; }
 .cat-opciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 12px; }
 .cat-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .cat-grupo > div:first-child { flex: 1 1 260px; }
+
+/* Recargas Zinli */
+.zinli { max-width: 620px; }
+.zinli-monto { position: relative; margin-bottom: 6px; }
+.zinli-monto > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--texto-2); }
+.zinli-monto .input { padding-left: 30px; font-size: 1.2rem; font-weight: 700; }
+.zinli-total > span:last-child { display: grid; text-align: right; }
+.zinli > section + section { margin-top: 24px; }

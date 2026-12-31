@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { parseAmount, zinliLink, zinliQuote } from '../zinli.ts';
+
+describe('zinliQuote', () => {
+  it('en Bs cobra 10 % por debajo de $100 y 8 % desde $100', () => {
+    expect(zinliQuote(50, 'bs', 950)).toEqual({ amount: 50, pct: 10, fee: 5, total: 55, totalBs: 52250 });
+    expect(zinliQuote(99.99, 'bs', null)).toMatchObject({ pct: 10, fee: 10, total: 109.99, totalBs: null });
+    expect(zinliQuote(100, 'bs', 950)).toMatchObject({ pct: 8, total: 108, totalBs: 102600 });
+  });
+  it('en divisa o USDT cobra 5 % desde $20', () => {
+    expect(zinliQuote(20, 'usd', 950)).toEqual({ amount: 20, pct: 5, fee: 1, total: 21, totalBs: null });
+    expect(zinliQuote(19.99, 'usd', 950)).toBeNull();
+  });
+  it('lee montos con coma o punto y rechaza lo que no sirve', () => {
+    expect(parseAmount('25,5')).toBe(25.5);
+    expect(parseAmount(' 100 ')).toBe(100);
+    for (const s of ['', '0', '-5', 'abc', '1.000,50', '99999']) expect(parseAmount(s)).toBeNull();
+  });
+  it('el mensaje lleva el cálculo', () => {
+    const t = decodeURIComponent(zinliLink(zinliQuote(50, 'bs', 950)!, 'bs'));
+    expect(t).toContain('Monto a recargar: $50.00');
+    expect(t).toContain('Total a pagar: $55.00 (Bs. 52.250,00)');
+  });
+});

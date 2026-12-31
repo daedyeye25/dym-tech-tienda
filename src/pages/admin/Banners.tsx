@@ -211,6 +211,7 @@ export default function Banners() {
             <select className="input" aria-label="Elegir destino" value="" onChange={(e) => e.target.value && patch({ link: e.target.value })}>
               <option value="">Elegir una categoría…</option>
               <option value="/catalogo">Todo el catálogo</option>
+              <option value="/zinli">Recargas Zinli (simulador)</option>
               {categories.map((c) => <option key={c} value={`/catalogo?cat=${c}`}>{c}</option>)}
             </select>
             <input id="b-enlace" className="input" maxLength={300} value={form.link} onChange={(e) => patch({ link: e.target.value })} placeholder="/catalogo?cat=Teléfonos" />

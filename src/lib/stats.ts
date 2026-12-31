@@ -6,7 +6,7 @@ import { supabase } from './supabase';
 export type LogKind = 'busqueda' | 'consulta' | 'visita' | 'vista' | 'categoria' | 'whatsapp';
 
 /** De dónde salió el clic a WhatsApp. */
-export type WhatsAppSource = 'contacto' | 'compartir' | 'categoria' | 'pedido' | 'banner';
+export type WhatsAppSource = 'contacto' | 'compartir' | 'categoria' | 'pedido' | 'banner' | 'zinli';
 
 export interface LogRow {
   id: number;

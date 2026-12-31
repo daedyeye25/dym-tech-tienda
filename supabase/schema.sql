@@ -507,6 +507,8 @@ as $$
     union
     select g.parent from public.category_parents g
       join public.products p on p.category = g.category and p.visible
+    union
+    select 'Recargas Zinli' -- página propia, sin productos (ZINLI en src/config.ts)
   ), visitas as (
     select p.category as nombre
       from public.search_log l join public.products p on p.code = l.code
