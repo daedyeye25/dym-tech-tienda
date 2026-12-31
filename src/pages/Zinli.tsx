@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ZINLI } from '../config';
 import { bs, usd } from '../lib/format';
 import { useRates } from '../lib/rates';
@@ -8,6 +8,7 @@ import { parseAmount, zinliLink, zinliPct, zinliQuote, type ZinliPay } from '../
 /** Recargas Zinli: el cliente simula cuánto paga y sigue por WhatsApp con el cálculo ya escrito. */
 export default function Zinli() {
   const rates = useRates();
+  const monto = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('50');
   const [pay, setPay] = useState<ZinliPay>('bs');
   const amount = parseAmount(text);
@@ -29,9 +30,10 @@ export default function Zinli() {
       <section className="krece" aria-label="Simulador de recarga">
         <div className="campo">
           <label htmlFor="zinli-monto">¿Cuánto quieres recargar? (USD)</label>
-          <div className="zinli-monto"><span aria-hidden="true">$</span><input id="zinli-monto" className="input" inputMode="decimal" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /></div>
+          <div className="zinli-monto"><span aria-hidden="true">$</span><input id="zinli-monto" ref={monto} placeholder="Escribe el monto" className="input" inputMode="decimal" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /></div>
           <div className="krece-opciones">
             {ZINLI.suggestions.map((v) => <button key={v} type="button" className={`pastilla${amount === v ? ' activa' : ''}`} onClick={() => setText(String(v))}>${v}</button>)}
+            <button type="button" className={`pastilla${amount === null || !ZINLI.suggestions.includes(amount) ? ' activa' : ''}`} onClick={() => { setText(''); monto.current?.focus(); }}>Otro monto</button>
           </div>
         </div>
         <fieldset className="krece-opciones">
@@ -54,7 +56,7 @@ export default function Zinli() {
               </div>
             </div>
           ) : amount === null
-            ? <p className="aviso">Escribe un monto en dólares, por ejemplo 50.</p>
+            ? <p className="aviso">Escribe el monto que quieras en dólares, por ejemplo 35.</p>
             : <p className="aviso">Con divisa o USDT la recarga mínima es de {usd(ZINLI.usd.min)}. Para este monto puedes pagar en bolívares (comisión {zinliPct(amount, 'bs')} %).</p>}
         </div>
         {q && <a className="btn btn-primario btn-bloque" href={zinliLink(q, pay)} target="_blank" rel="noopener noreferrer" onClick={() => logWhatsApp('zinli')}>Pedir mi recarga por WhatsApp</a>}
