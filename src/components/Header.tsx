@@ -16,13 +16,21 @@ export default function Header() {
   const isAdmin = pathname.startsWith('/admin');
   const currentCat = pathname === '/catalogo' ? new URLSearchParams(qs).get('cat') : null;
 
-  // Acceso oculto al panel (pedido de Daniel): 10 toques seguidos en el logo, el doble que en el pie de página.
+  // Acceso oculto al panel (pedido de Daniel): 10 toques seguidos o más en el logo, el doble que en el pie de página.
   const taps = useRef<number[]>([]);
+  const abierto = useRef(0); // último toque de la tanda que abrió el panel
   function tapLogo(e: MouseEvent) {
     const now = Date.now();
+    // Los toques de más no sacan del panel; tras 2 s sin tocar, el logo vuelve a llevar al inicio.
+    if (now - abierto.current < 2000) {
+      abierto.current = now;
+      e.preventDefault();
+      return;
+    }
     taps.current = [...taps.current.filter((t) => now - t < 6000), now];
     if (taps.current.length < 10) return;
     taps.current = [];
+    abierto.current = now;
     e.preventDefault();
     navigate('/admin');
   }
