@@ -103,6 +103,9 @@ export const ZINLI = {
   usd: { pct: 5, min: 20 },
   /** El total en Bs usa el promedio USDT de alcambio.app (decidido por Daniel). Con más de estas horas sin actualizar, no se muestra. */
   rateMaxHours: 48,
+  /** Se consulta al entrar al simulador; si tarda más de esto, se usa la última guardada. */
+  rateUrl: 'https://api.alcambio.app/graphql',
+  rateWaitMs: 6000,
   suggestions: [20, 50, 100, 200],
   max: 10000,
 };

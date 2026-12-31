@@ -1,6 +1,6 @@
 import { STORE, ZINLI } from '../config';
 import { bs, toBs, usd } from './format';
-import type { Rates } from './rates';
+import { fetchRates, type Rates } from './rates';
 
 export type ZinliPay = 'bs' | 'usd';
 
@@ -16,6 +16,28 @@ export interface ZinliQuote {
 export function zinliRate(r: Pick<Rates, 'usdt_prom' | 'usdt_prom_at'> | null, now = Date.now()): number | null {
   if (!r?.usdt_prom || !r.usdt_prom_at) return null;
   return now - Date.parse(r.usdt_prom_at) <= ZINLI.rateMaxHours * 3600_000 ? r.usdt_prom : null;
+}
+
+/** Promedio (compra y venta) de la respuesta de alcambio.app; null si no sirve o si se aleja más de ±50 % del guardado. */
+export function parseUsdtProm(body: unknown, saved: number | null): number | null {
+  const a = (body as { data?: { getBinanceP2PAverages?: { sellAverage?: unknown; buyAverage?: unknown } } } | null)?.data?.getBinanceP2PAverages;
+  if (typeof a?.sellAverage !== 'number' || typeof a.buyAverage !== 'number' || !(a.sellAverage > 0) || !(a.buyAverage > 0)) return null;
+  const v = Math.round((a.sellAverage + a.buyAverage) * 50) / 100;
+  return saved && (v > saved * 1.5 || v < saved * 0.5) ? null : v;
+}
+
+/** Tasa del momento: la consulta en alcambio.app y, si no responde a tiempo, usa la última guardada por la base de datos. */
+export async function fetchZinliRate(): Promise<number | null> {
+  const [body, rates] = await Promise.all([
+    fetch(ZINLI.rateUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"query":"{getBinanceP2PAverages{sellAverage buyAverage}}"}',
+      signal: AbortSignal.timeout(ZINLI.rateWaitMs),
+    }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetchRates().catch(() => null),
+  ]);
+  return parseUsdtProm(body, rates?.usdt_prom ?? null) ?? zinliRate(rates);
 }
 
 /** Monto escrito por el cliente: acepta coma o punto. null si no es válido. */
