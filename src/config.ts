@@ -101,8 +101,8 @@ export const ZINLI = {
   path: '/zinli',
   bs: { pct: 10, pctFrom100: 8 },
   usd: { pct: 5, min: 20 },
-  /** Tasa para pasar el total a bolívares: 'usdt' (Precio USDT de Ajustes; decidido por Daniel) o 'tasa_bcv' (automática). */
-  rate: 'usdt' as 'tasa_bcv' | 'usdt',
+  /** El total en Bs usa el promedio USDT de alcambio.app (decidido por Daniel). Con más de estas horas sin actualizar, no se muestra. */
+  rateMaxHours: 48,
   suggestions: [20, 50, 100, 200],
   max: 10000,
 };

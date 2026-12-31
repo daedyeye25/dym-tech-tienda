@@ -1,5 +1,6 @@
 import { STORE, ZINLI } from '../config';
 import { bs, toBs, usd } from './format';
+import type { Rates } from './rates';
 
 export type ZinliPay = 'bs' | 'usd';
 
@@ -9,6 +10,12 @@ export interface ZinliQuote {
   fee: number;
   total: number; // en dólares
   totalBs: number | null; // solo si paga en Bs y hay tasa
+}
+
+/** Promedio USDT vigente; null si falta o si lleva demasiado sin actualizarse. */
+export function zinliRate(r: Pick<Rates, 'usdt_prom' | 'usdt_prom_at'> | null, now = Date.now()): number | null {
+  if (!r?.usdt_prom || !r.usdt_prom_at) return null;
+  return now - Date.parse(r.usdt_prom_at) <= ZINLI.rateMaxHours * 3600_000 ? r.usdt_prom : null;
 }
 
 /** Monto escrito por el cliente: acepta coma o punto. null si no es válido. */

@@ -18,6 +18,7 @@ function RatesForm() {
   const [usdt, setUsdt] = useState('');
   const [bcv, setBcv] = useState('');
   const [tasa, setTasa] = useState<{ v: number | null; at?: string | null }>({ v: null });
+  const [prom, setProm] = useState<{ v: number | null; at?: string | null }>({ v: null });
   const [updated, setUpdated] = useState<string | undefined>();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,6 +29,7 @@ function RatesForm() {
         setUsdt(r.usdt != null ? String(r.usdt) : '');
         setBcv(r.bcv != null ? String(r.bcv) : '');
         setTasa({ v: r.tasa_bcv, at: r.tasa_bcv_at });
+        setProm({ v: r.usdt_prom, at: r.usdt_prom_at });
         setUpdated(r.updated_at);
       })
       .catch((e: Error) => setMsg({ ok: false, text: e.message }));
@@ -61,7 +63,7 @@ function RatesForm() {
       <p className="small muted">
         Precio Krece = precio divisa / USDT (redondeado hacia arriba al dólar) × Precio USDT ÷ Precio BCV, y el resultado redondeado normal al dólar.
         Con ese precio se calculan la inicial y las cuotas. Mientras falte alguna tasa, la calculadora Krece no se muestra.
-        <br />El Precio USDT también se usa para el total en bolívares de las recargas Zinli: mantenlo al día.
+        <br />Promedio USDT: es informativo y se actualiza solo cada 30 minutos desde alcambio.app. Con él se calcula el total en bolívares de las recargas Zinli; Krece sigue usando el Precio USDT que escribes aquí.
         <br />Tasa BCV: es informativa y se actualiza sola cada 30 minutos con la tasa oficial. Precio en bolívares = Tasa BCV × precio de transferencia.
       </p>
       <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
@@ -77,6 +79,11 @@ function RatesForm() {
           <label htmlFor="tasa">Tasa BCV (Bs) · automática</label>
           <input id="tasa" className="input" readOnly disabled value={t != null ? t.toLocaleString('es-VE', { maximumFractionDigits: 4 }) : 'Sin datos aún'} />
           {tasa.at && <span className="small muted" style={{ whiteSpace: 'nowrap' }}>Actualizada: {shortDate(tasa.at)}</span>}
+        </div>
+        <div className="campo" style={{ flex: 1, minWidth: 160 }}>
+          <label htmlFor="usdt-prom">Promedio USDT (Bs) · automático</label>
+          <input id="usdt-prom" className="input" readOnly disabled value={prom.v != null ? prom.v.toLocaleString('es-VE', { maximumFractionDigits: 4 }) : 'Sin datos aún'} />
+          {prom.at && <span className="small muted" style={{ whiteSpace: 'nowrap' }}>Actualizado: {shortDate(prom.at)}</span>}
         </div>
       </div>
       {valid && <p className="small muted" style={{ margin: 0 }}>Ejemplo: un producto de {usd(100)} en divisa queda en {usd(financedPrice(100, u, b))} con Krece.{t ? <> Uno de {usd(100)} por transferencia son {bs(toBs(100, t)!)}.</> : null}</p>}
