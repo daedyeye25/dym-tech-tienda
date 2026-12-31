@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://daedyeye25.github.io/dym-tech-tienda/sitemap.xml
+Sitemap: https://tiendasdymtech.com/sitemap.xml

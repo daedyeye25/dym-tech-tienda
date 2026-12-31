@@ -56,12 +56,12 @@ En <https://github.com/daedyeye25/dym-tech-tienda>:
 
 1. Pestaña **Actions > Publicar en GitHub Pages > Run workflow** (o cualquier commit a `main`).
 2. Cuando termine (2–3 minutos), la tienda queda en:
-   **<https://daedyeye25.github.io/dym-tech-tienda/>**
+   **<https://tiendasdymtech.com/>**
 3. Pestaña **Actions > Mantener Supabase activo > Run workflow** una vez para probarlo (debe terminar en verde).
 
 ## 8. Primera carga
 
-1. Entra a **<https://daedyeye25.github.io/dym-tech-tienda/#/admin>** con tu correo y contraseña.
+1. Entra a **<https://tiendasdymtech.com/#/admin>** con tu correo y contraseña.
 2. **Cargar Excel**: arrastra el archivo del día, revisa la vista previa y pulsa **Confirmar y aplicar**.
 3. **Productos > filtro "Sin imagen"**: entra a cada producto y sube sus fotos. En cuanto tiene una, aparece en la tienda.
 4. Para muchas fotos a la vez: **Imágenes masivas**, con los archivos nombrados por código (`01001.jpg`, `01001-2.jpg`).
