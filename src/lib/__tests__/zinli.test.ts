@@ -32,6 +32,11 @@ describe('zinliQuote', () => {
     expect(parseUsdtProm({ errors: [] }, 1100)).toBeNull();
     expect(parseUsdtProm(null, 1100)).toBeNull();
   });
+  it('el mensaje lleva la tasa usada solo si paga en bolívares', () => {
+    const tasa = { value: 1120.87, note: 'Tasa actualizada: 31/12/2026, 12:00 p. m.' };
+    expect(decodeURIComponent(zinliLink(zinliQuote(50, 'bs', tasa.value)!, 'bs', tasa))).toContain('Tasa usada: Bs. 1.120,87 por dólar. Tasa actualizada: 31/12/2026');
+    expect(decodeURIComponent(zinliLink(zinliQuote(50, 'usd', tasa.value)!, 'usd', tasa))).not.toContain('Tasa usada');
+  });
   it('el mensaje lleva el cálculo', () => {
     const t = decodeURIComponent(zinliLink(zinliQuote(50, 'bs', 950)!, 'bs'));
     expect(t).toContain('Monto a recargar: $50.00');

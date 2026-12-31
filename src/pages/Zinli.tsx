@@ -64,8 +64,8 @@ export default function Zinli() {
             ? <p className="aviso">Escribe el monto que quieras en dólares, por ejemplo 35.</p>
             : <p className="aviso">Con divisa o USDT la recarga mínima es de {usd(ZINLI.usd.min)}. Para este monto puedes pagar en bolívares (comisión {zinliPct(amount, 'bs')} %).</p>}
         </div>
-        {q && (waiting ? <button type="button" className="btn btn-primario btn-bloque" disabled>Consultando tasa…</button> : <a className="btn btn-primario btn-bloque" href={zinliLink(q, pay)} target="_blank" rel="noopener noreferrer" onClick={() => logWhatsApp('zinli')}>Pedir mi recarga por WhatsApp</a>)}
-        <p className="small muted" style={{ margin: 0 }}>{q?.totalBs && rate ? `Calculado a ${bs(rate)} por dólar (promedio USDT). ` : ''}{q?.totalBs && tasa ? <><b>{tasa.note}</b> (hora de Venezuela). </> : ''}{pay === 'bs' && tasa === null ? 'El total en bolívares te lo damos por WhatsApp con la tasa del momento. ' : ''}Es una simulación: confirmamos el total por WhatsApp antes de que pagues.</p>
+        {q && (waiting ? <button type="button" className="btn btn-primario btn-bloque" disabled>Consultando tasa…</button> : <a className="btn btn-primario btn-bloque" href={zinliLink(q, pay, tasa)} target="_blank" rel="noopener noreferrer" onClick={() => logWhatsApp('zinli')}>Pedir mi recarga por WhatsApp</a>)}
+        <p className="small muted" style={{ margin: 0 }}>{q?.totalBs && rate ? `Calculado a ${bs(rate)} por dólar (promedio USDT). ` : ''}{q?.totalBs && tasa ? <><b>{tasa.note}</b> (hora de Venezuela). </> : ''}{pay === 'bs' && tasa === null ? 'El total en bolívares te lo damos por WhatsApp con la tasa del momento. ' : ''}{q?.totalBs ? 'Es una simulación: antes de que pagues verificamos que la tasa usada esté correcta y te confirmamos el total por WhatsApp.' : 'Es una simulación: confirmamos el total por WhatsApp antes de que pagues.'}</p>
       </section>
       <section>
         <h2>Nuestras comisiones</h2>
