@@ -491,6 +491,13 @@ drop policy if exists category_parents_admin_write on public.category_parents;
 create policy category_parents_admin_write on public.category_parents
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
+-- Categorías fijas al principio del menú, en orden (pestaña "Categorías" del panel); el resto va por visitas.
+alter table public.rates add column if not exists categorias_fijas text[] not null default array['Teléfonos'];
+alter table public.rates drop constraint if exists rates_categorias_fijas_check;
+alter table public.rates add constraint rates_categorias_fijas_check
+  check (coalesce(length(array_to_string(categorias_fijas, '')), 0) <= 5000);
+grant update (categorias_fijas) on public.rates to authenticated;
+
 -- ---------------------------------------------------------------------
 -- Orden del menú de categorías (pedido de Daniel 2026-12-31): de la más a la
 -- menos visitada en los últimos 90 días. Suma las entradas a la categoría y los

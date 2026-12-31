@@ -17,7 +17,7 @@ export function useCatalog() {
   return { data, error, loading: !data && !error };
 }
 
-/** Categoría principal de la tienda (pedido de Daniel): va primero en el menú y en la portada. */
+/** Categoría principal de la tienda (pedido de Daniel): va primero en la portada (el menú usa las fijas del panel). */
 export const MAIN_CATEGORY = 'Teléfonos';
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const isMainCategory = (c: string) => fold(c) === fold(MAIN_CATEGORY);

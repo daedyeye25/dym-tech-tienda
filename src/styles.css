@@ -652,3 +652,6 @@ h1, h2 { letter-spacing: 0.03em; }
 .zinli-monto .input { padding-left: 30px; font-size: 1.2rem; font-weight: 700; }
 .zinli-total > span:last-child { display: grid; text-align: right; }
 .zinli > section + section { margin-top: 24px; }
+.cat-fijas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cat-fijas li { display: flex; align-items: center; gap: 6px; }
+.cat-fijas li > span { flex: 1; font-weight: 600; font-size: 0.9rem; }

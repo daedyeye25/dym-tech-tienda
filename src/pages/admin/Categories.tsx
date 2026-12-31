@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAllProducts } from '../../lib/admin';
-import { fetchParents, saveGroup, type Parents } from '../../lib/categories';
+import { ZINLI } from '../../config';
+import { fetchParents, fetchPins, saveGroup, savePins, type Parents } from '../../lib/categories';
 import { categoriesOf } from '../../lib/useCatalog';
 
 interface Form {
@@ -15,14 +16,16 @@ const same = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity: '
 export default function Categories() {
   const [all, setAll] = useState<string[] | null>(null);
   const [parents, setParents] = useState<Parents>(new Map());
+  const [pins, setPins] = useState<string[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([fetchAllProducts(), fetchParents()])
-      .then(([p, m]) => {
+    Promise.all([fetchAllProducts(), fetchParents(), fetchPins()])
+      .then(([p, m, f]) => {
+        setPins(f);
         setParents(m);
         setAll(categoriesOf(p));
       })
@@ -36,6 +39,28 @@ export default function Categories() {
   }, [parents]);
   const loose = (all ?? []).filter((c) => !parents.has(c) && !groups.some(([g]) => g === c));
 
+  // Lo que sale en el menú: principales, sueltas y Zinli. Una fija que ya no exista se ignora.
+  const mains = [...groups.map(([g]) => g), ...loose, ZINLI.name].sort((a, b) => a.localeCompare(b, 'es'));
+  const fixed = pins.filter((c) => mains.includes(c));
+
+  async function changePins(next: string[]) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await savePins(next);
+      setPins(next);
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    }
+    setBusy(false);
+  }
+
+  function movePin(i: number, d: -1 | 1) {
+    const next = [...fixed];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    void changePins(next);
+  }
+
   async function save(f: Form) {
     // Si el nombre ya existe en el Excel o como principal, se usa escrito igual.
     const typed = f.name.trim().replace(/\s+/g, ' ');
@@ -48,6 +73,12 @@ export default function Categories() {
     setMsg(null);
     try {
       await saveGroup(name, subs, f.previous, parents);
+      // Si se cambia el nombre de una principal fija, sigue fija en el mismo lugar.
+      if (f.previous && f.previous !== name && pins.includes(f.previous)) {
+        const next = [...new Set(pins.map((c) => (c === f.previous ? name : c)))];
+        await savePins(next);
+        setPins(next);
+      }
       setForm(null);
       setConfirmDel(null);
       setMsg({ ok: true, text: subs.length ? `"${name}" guardada con ${subs.length} ${subs.length === 1 ? 'subcategoría' : 'subcategorías'}.` : `"${name}" se deshizo: sus categorías vuelven a salir sueltas en el menú.` });
@@ -111,6 +142,26 @@ export default function Categories() {
                 : <button type="button" className="btn btn-secundario btn-chico" disabled={busy} onClick={() => setConfirmDel(name)}>Deshacer</button>}
             </div>
           ))}
+
+          <div className="caja-precios stack">
+            <div><b>Fijas al principio del menú</b><br /><span className="small muted">Salen primero, en este orden. Las demás se ordenan solas, de la más a la menos visitada. Los cambios se guardan al momento.</span></div>
+            {fixed.length > 0 && (
+              <ol className="cat-fijas">
+                {fixed.map((c, i) => (
+                  <li key={c}>
+                    <span>{i + 1}. {c}</span>
+                    <button type="button" className="btn btn-secundario btn-chico" disabled={busy || i === 0} aria-label={`Subir ${c}`} onClick={() => movePin(i, -1)}>↑</button>
+                    <button type="button" className="btn btn-secundario btn-chico" disabled={busy || i === fixed.length - 1} aria-label={`Bajar ${c}`} onClick={() => movePin(i, 1)}>↓</button>
+                    <button type="button" className="btn btn-secundario btn-chico" disabled={busy} aria-label={`Quitar ${c} de las fijas`} onClick={() => void changePins(fixed.filter((x) => x !== c))}>Quitar</button>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <select className="input" style={{ maxWidth: 320 }} aria-label="Agregar una categoría fija" value="" disabled={busy} onChange={(e) => e.target.value && void changePins([...fixed, e.target.value])}>
+              <option value="">+ Agregar una fija…</option>
+              {mains.filter((c) => !fixed.includes(c)).map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
 
           <p className="small"><b>Sueltas en el menú ({loose.length}):</b> <span className="muted">{loose.join(' · ') || 'ninguna'}</span></p>
         </>
