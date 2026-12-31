@@ -73,13 +73,14 @@ export function zinliQuote(amount: number, pay: ZinliPay, rate: number | null | 
 }
 
 /** WhatsApp de la tienda con la recarga ya calculada. */
-export function zinliLink(q: ZinliQuote, pay: ZinliPay): string {
+export function zinliLink(q: ZinliQuote, pay: ZinliPay, tasa?: ZinliRate | null): string {
   const text = [
     '¡Hola DYM TECH! 😊 Quiero hacer una *recarga Zinli*:',
     `💰 Monto a recargar: ${usd(q.amount)}`,
     `💳 Pago en: ${pay === 'bs' ? 'Bolívares' : 'Divisa / USDT'}`,
     `➕ Comisión ${q.pct}%: ${usd(q.fee)}`,
     `🧾 Total a pagar: ${usd(q.total)}${q.totalBs ? ` (${bs(q.totalBs)})` : ''}`,
+    ...(q.totalBs && tasa ? [`📊 Tasa usada: ${bs(tasa.value)} por dólar. ${tasa.note}`] : []),
   ].join('\n');
   return `https://api.whatsapp.com/send?phone=${STORE.whatsapp}&text=${encodeURIComponent(text)}`;
 }
