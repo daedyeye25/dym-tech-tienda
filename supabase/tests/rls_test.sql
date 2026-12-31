@@ -114,3 +114,19 @@ update public.product_costs set cost = 0;                            -- 0 filas
 insert into public.product_costs (code, cost) values ('02002', 0);  -- debe fallar
 reset role;
 select 'costos intactos (esperado 0 en cero)' as t, count(*) from public.product_costs where cost = 0;
+
+-- 7) Orden del menú: de la categoría más visitada a la menos visitada (vistas de productos + entradas).
+reset role;
+delete from public.search_log;
+update public.products set visible = true;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+insert into public.search_log (kind, term, code) values ('vista', 'forro iphone', '02002');
+insert into public.search_log (kind, term) values
+  ('categoria', 'forros'), ('categoria', 'forros'), ('categoria', 'cables y cargadores'), ('categoria', 'inventada');
+select 'orden (esperado {Forros,"Cables y Cargadores"})' as t, public.category_ranking();
+select 'anon lee search_log' as t, count(*) from public.search_log;  -- debe fallar
+reset role;
+update public.search_log set created_at = now() - interval '91 days' where term = 'forros';
+insert into public.search_log (kind, term) values ('categoria', 'cables y cargadores');
+select 'orden sin visitas viejas (esperado {"Cables y Cargadores",Forros})' as t, public.category_ranking();

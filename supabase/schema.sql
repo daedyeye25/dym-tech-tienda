@@ -468,7 +468,35 @@ create policy productos_admin_select on storage.objects
 -- ---------------------------------------------------------------------
 alter table public.search_log drop constraint if exists search_log_kind_check;
 alter table public.search_log add constraint search_log_kind_check
-  check (kind in ('busqueda', 'consulta', 'visita', 'vista', 'whatsapp'));
+  check (kind in ('busqueda', 'consulta', 'visita', 'vista', 'categoria', 'whatsapp'));
+
+-- ---------------------------------------------------------------------
+-- Orden del menú de categorías (pedido de Daniel 2026-12-31): de la más a la
+-- menos visitada en los últimos 90 días. Suma las entradas a la categoría y los
+-- productos vistos de esa categoría. Es pública, pero solo entrega los
+-- nombres en orden: las cifras siguen siendo solo del admin.
+-- ---------------------------------------------------------------------
+create or replace function public.category_ranking()
+returns text[]
+language sql stable security definer set search_path = ''
+as $$
+  with cats as (
+    select distinct category from public.products where visible
+  ), visitas as (
+    select p.category
+      from public.search_log l join public.products p on p.code = l.code
+     where l.kind = 'vista' and l.created_at > now() - interval '90 days'
+    union all
+    select c.category
+      from public.search_log l join cats c on lower(c.category) = l.term
+     where l.kind = 'categoria' and l.created_at > now() - interval '90 days'
+  ), totales as (
+    select category, count(*) as n from visitas join cats using (category) group by category
+  )
+  select coalesce(array_agg(category order by n desc, category), '{}') from totales
+$$;
+revoke all on function public.category_ranking() from public;
+grant execute on function public.category_ranking() to anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- Visitantes (pedido de Daniel 2026-12-09): en cada visita se guarda el

@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import { groupSizes, onePerGroup } from '../lib/variants';
-import { logEvent, logWhatsApp } from '../lib/stats';
+import { logCategory, logEvent, logWhatsApp } from '../lib/stats';
 import { PAGE_SIZE } from '../config';
 import { isSoldOut } from '../lib/format';
 import { matches, parseQuery, relevance } from '../lib/search';
-import { categoriesOf, useCatalog } from '../lib/useCatalog';
+import { useCatalog, useMenuCategories } from '../lib/useCatalog';
 import { brandCounts, brandOf, filterPrice, inPriceRange, OTRAS, OTRAS_LABEL, parsePrice } from '../lib/filters';
 import { activeFinancing, useRates } from '../lib/rates';
 import { categoryShareLink } from '../lib/share';
@@ -91,7 +91,7 @@ export default function Catalog() {
     setShown(PAGE_SIZE);
   }, [q, cat, orden, ocultarAgotados, marcas, pmin, pmax, soloKrece, soloCashea]);
 
-  const categories = useMemo(() => categoriesOf(data ?? []), [data]);
+  const categories = useMenuCategories(data);
   const sizes = useMemo(() => groupSizes(data ?? []), [data]);
 
   // Categoría y búsqueda: definen qué marcas y precios se ofrecen en el panel.
@@ -166,6 +166,12 @@ export default function Catalog() {
     setMinInput('');
     setMaxInput('');
   }
+
+  // Estadísticas: categoría visitada (solo si existe).
+  const catExists = Boolean(cat) && categories.includes(cat);
+  useEffect(() => {
+    if (catExists) logCategory(cat);
+  }, [cat, catExists]);
 
   // Estadísticas: se registra lo que el cliente buscó cuando deja de escribir.
   useEffect(() => {

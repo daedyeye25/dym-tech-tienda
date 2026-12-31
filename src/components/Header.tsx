@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useCartCount } from '../lib/cart';
 import AnnouncementBar from './AnnouncementBar';
-import { categoriesOf, useCatalog } from '../lib/useCatalog';
+import { useCatalog, useMenuCategories } from '../lib/useCatalog';
 
 export default function Header() {
   const count = useCartCount();
@@ -10,9 +10,33 @@ export default function Header() {
   const { pathname, search: qs } = useLocation();
   const [q, setQ] = useState('');
   const { data } = useCatalog();
-  const categories = data ? categoriesOf(data) : [];
+  const categories = useMenuCategories(data);
+  const [menuAbierto, setMenuAbierto] = useState(false);
   const isAdmin = pathname.startsWith('/admin');
   const currentCat = pathname === '/catalogo' ? new URLSearchParams(qs).get('cat') : null;
+
+  // Al escoger una categoría (o cambiar de página) el menú del celular se cierra.
+  useEffect(() => setMenuAbierto(false), [pathname, qs]);
+
+  // El botón "Ver todas" sale solo si hay categorías que no caben (sirve con cualquier cantidad).
+  const lista = useRef<HTMLDivElement>(null);
+  const [hayMas, setHayMas] = useState(false);
+  useEffect(() => {
+    const el = lista.current;
+    if (!el || menuAbierto) return;
+    const medir = () => setHayMas(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [categories, menuAbierto, isAdmin]);
+
+  // En el celular, la fila se desliza hasta la categoría abierta.
+  useEffect(() => {
+    const el = lista.current;
+    const activa = el?.querySelector<HTMLElement>('.activa');
+    if (el && activa && !menuAbierto) el.scrollLeft = activa.offsetLeft - el.offsetLeft - 40;
+  }, [categories, currentCat, menuAbierto]);
 
   function search(e: FormEvent) {
     e.preventDefault();
@@ -54,10 +78,15 @@ export default function Header() {
         {!isAdmin && categories.length > 0 && (
           <nav className="menu-categorias" aria-label="Categorías">
             <div className="contenedor">
-              <NavLink to="/catalogo" end className={() => (pathname === '/catalogo' && !currentCat ? 'activa' : '')}>Todo</NavLink>
-              {categories.map((c) => (
-                <Link key={c} to={`/catalogo?cat=${encodeURIComponent(c)}`} className={currentCat === c ? 'activa' : ''}>{c}</Link>
-              ))}
+              <div id="lista-categorias" ref={lista} className={`menu-lista${menuAbierto ? ' abierta' : ''}`}>
+                <NavLink to="/catalogo" end className={() => (pathname === '/catalogo' && !currentCat ? 'activa' : '')}>Todo</NavLink>
+                {categories.map((c) => (
+                  <Link key={c} to={`/catalogo?cat=${encodeURIComponent(c)}`} className={currentCat === c ? 'activa' : ''}>{c}</Link>
+                ))}
+              </div>
+              {(hayMas || menuAbierto) && <button type="button" className="menu-ver-todas" aria-expanded={menuAbierto} aria-controls="lista-categorias" onClick={() => setMenuAbierto((v) => !v)}>
+                {menuAbierto ? 'Cerrar ▴' : 'Ver todas ▾'}
+              </button>}
             </div>
           </nav>
         )}
