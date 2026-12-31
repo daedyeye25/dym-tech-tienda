@@ -151,3 +151,15 @@ reset role;
 -- 9) Recargas Zinli cuenta como una categoría más en el orden.
 insert into public.search_log (kind, term) select 'categoria', 'recargas zinli' from generate_series(1, 9);
 select 'orden con Zinli (esperado primero "Recargas Zinli")' as t, public.category_ranking();
+
+-- 10) Categorías fijas: solo el admin las cambia.
+set role anon;
+update public.rates set categorias_fijas = '{X}';  -- debe fallar
+reset role;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+set role authenticated;
+update public.rates set categorias_fijas = '{X}';  -- 0 filas
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+update public.rates set categorias_fijas = '{Forros,Teléfonos}';  -- 1 fila
+reset role;
+select 'fijas (esperado {Forros,Teléfonos})' as t, categorias_fijas from public.rates;
