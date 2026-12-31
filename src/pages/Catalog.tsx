@@ -6,7 +6,8 @@ import { logCategory, logEvent, logWhatsApp } from '../lib/stats';
 import { PAGE_SIZE } from '../config';
 import { isSoldOut } from '../lib/format';
 import { matches, parseQuery, relevance } from '../lib/search';
-import { useCatalog, useMenuCategories } from '../lib/useCatalog';
+import { useCatalog } from '../lib/useCatalog';
+import { inCategory, useCategoryMenu } from '../lib/categories';
 import { brandCounts, brandOf, filterPrice, inPriceRange, OTRAS, OTRAS_LABEL, parsePrice } from '../lib/filters';
 import { activeFinancing, useRates } from '../lib/rates';
 import { categoryShareLink } from '../lib/share';
@@ -23,7 +24,11 @@ const SORTS: Record<string, { label: string; fn: (a: ProductListItem, b: Product
 };
 
 export default function Catalog() {
-  const { data, error, loading } = useCatalog();
+  const { data: products, error, loading: loadingProducts } = useCatalog();
+  const { menu, parents, ready } = useCategoryMenu(products);
+  // Los productos se muestran cuando ya se sabe qué subcategorías tiene cada principal.
+  const data = ready ? products : null;
+  const loading = loadingProducts || (!error && !data);
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const cat = params.get('cat') ?? '';
@@ -91,18 +96,17 @@ export default function Catalog() {
     setShown(PAGE_SIZE);
   }, [q, cat, orden, ocultarAgotados, marcas, pmin, pmax, soloKrece, soloCashea]);
 
-  const categories = useMenuCategories(data);
   const sizes = useMemo(() => groupSizes(data ?? []), [data]);
 
   // Categoría y búsqueda: definen qué marcas y precios se ofrecen en el panel.
   const base = useMemo(() => {
     let list = data ?? [];
-    if (cat) list = list.filter((p) => p.category === cat);
+    if (cat) list = list.filter((p) => inCategory(p.category, cat, parents));
     const query = q ? parseQuery(q) : [];
     // Busca también en la categoría y entiende sinónimos (celular = teléfono).
     if (q) list = list.filter((p) => matches(p, query));
     return list;
-  }, [data, cat, q]);
+  }, [data, cat, q, parents]);
 
   // Todos los filtros del panel menos la marca (para contar cuántos hay de cada marca).
   const sinMarca = useMemo(
@@ -168,7 +172,7 @@ export default function Catalog() {
   }
 
   // Estadísticas: categoría visitada (solo si existe).
-  const catExists = Boolean(cat) && categories.includes(cat);
+  const catExists = Boolean(cat) && menu.some((m) => m.name === cat || m.subs.includes(cat));
   useEffect(() => {
     if (catExists) logCategory(cat);
   }, [cat, catExists]);
@@ -196,7 +200,7 @@ export default function Catalog() {
       <div className="titulo-categoria">
         <h1>{cat || 'Catálogo'}</h1>
         {cat && (
-          <a className="compartir-icono" onClick={() => logWhatsApp('categoria', cat)} title="Compartir categoría por WhatsApp" aria-label={`Compartir la categoría ${cat} por WhatsApp`} href={categoryShareLink(cat, data ? data.filter((p) => p.category === cat).length : undefined)} target="_blank" rel="noopener noreferrer">
+          <a className="compartir-icono" onClick={() => logWhatsApp('categoria', cat)} title="Compartir categoría por WhatsApp" aria-label={`Compartir la categoría ${cat} por WhatsApp`} href={categoryShareLink(cat, data ? data.filter((p) => inCategory(p.category, cat, parents)).length : undefined)} target="_blank" rel="noopener noreferrer">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.6" y1="13.5" x2="15.4" y2="17.5" /><line x1="15.4" y1="6.5" x2="8.6" y2="10.5" /></svg>
           </a>
         )}
@@ -210,7 +214,14 @@ export default function Catalog() {
           <label htmlFor="cat" className="visually-hidden">Categoría</label>
           <select id="cat" className="input" value={cat} onChange={(e) => setParam('cat', e.target.value)}>
             <option value="">Todas las categorías</option>
-            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+            {menu.map((m) => m.subs.length === 0
+              ? <option key={m.name} value={m.name}>{m.name}</option>
+              : (
+                <optgroup key={m.name} label={m.name}>
+                  <option value={m.name}>Todo en {m.name}</option>
+                  {m.subs.map((s) => <option key={s} value={s}>{s}</option>)}
+                </optgroup>
+              ))}
           </select>
         </div>
         <div>

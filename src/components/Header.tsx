@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useRef, useState, type FormEvent, type MouseEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCartCount } from '../lib/cart';
 import AnnouncementBar from './AnnouncementBar';
-import { useCatalog, useMenuCategories } from '../lib/useCatalog';
+import CategoryMenu from './CategoryMenu';
+import { useCatalog } from '../lib/useCatalog';
+import { useCategoryMenu } from '../lib/categories';
 
 export default function Header() {
   const count = useCartCount();
@@ -10,33 +12,20 @@ export default function Header() {
   const { pathname, search: qs } = useLocation();
   const [q, setQ] = useState('');
   const { data } = useCatalog();
-  const categories = useMenuCategories(data);
-  const [menuAbierto, setMenuAbierto] = useState(false);
+  const { menu } = useCategoryMenu(data);
   const isAdmin = pathname.startsWith('/admin');
   const currentCat = pathname === '/catalogo' ? new URLSearchParams(qs).get('cat') : null;
 
-  // Al escoger una categoría (o cambiar de página) el menú del celular se cierra.
-  useEffect(() => setMenuAbierto(false), [pathname, qs]);
-
-  // El botón "Ver todas" sale solo si hay categorías que no caben (sirve con cualquier cantidad).
-  const lista = useRef<HTMLDivElement>(null);
-  const [hayMas, setHayMas] = useState(false);
-  useEffect(() => {
-    const el = lista.current;
-    if (!el || menuAbierto) return;
-    const medir = () => setHayMas(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
-    medir();
-    const ro = new ResizeObserver(medir);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [categories, menuAbierto, isAdmin]);
-
-  // En el celular, la fila se desliza hasta la categoría abierta.
-  useEffect(() => {
-    const el = lista.current;
-    const activa = el?.querySelector<HTMLElement>('.activa');
-    if (el && activa && !menuAbierto) el.scrollLeft = activa.offsetLeft - el.offsetLeft - 40;
-  }, [categories, currentCat, menuAbierto]);
+  // Acceso oculto al panel (pedido de Daniel): 10 toques seguidos en el logo, el doble que en el pie de página.
+  const taps = useRef<number[]>([]);
+  function tapLogo(e: MouseEvent) {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((t) => now - t < 6000), now];
+    if (taps.current.length < 10) return;
+    taps.current = [];
+    e.preventDefault();
+    navigate('/admin');
+  }
 
   function search(e: FormEvent) {
     e.preventDefault();
@@ -49,7 +38,7 @@ export default function Header() {
       <header className="header">
         <AnnouncementBar />
         <div className="contenedor header-inner">
-          <Link to="/" className="header-logo" aria-label="DYM TECH, ir al inicio">
+          <Link to="/" className="header-logo" aria-label="DYM TECH, ir al inicio" onClick={tapLogo}>
             <img src="./logo-horizontal.png" alt="DYM TECH" width="135" height="40" />
           </Link>
           {!isAdmin && (
@@ -75,21 +64,7 @@ export default function Header() {
             </Link>
           </nav>
         </div>
-        {!isAdmin && categories.length > 0 && (
-          <nav className="menu-categorias" aria-label="Categorías">
-            <div className="contenedor">
-              <div id="lista-categorias" ref={lista} className={`menu-lista${menuAbierto ? ' abierta' : ''}`}>
-                <NavLink to="/catalogo" end className={() => (pathname === '/catalogo' && !currentCat ? 'activa' : '')}>Todo</NavLink>
-                {categories.map((c) => (
-                  <Link key={c} to={`/catalogo?cat=${encodeURIComponent(c)}`} className={currentCat === c ? 'activa' : ''}>{c}</Link>
-                ))}
-              </div>
-              {(hayMas || menuAbierto) && <button type="button" className="menu-ver-todas" aria-expanded={menuAbierto} aria-controls="lista-categorias" onClick={() => setMenuAbierto((v) => !v)}>
-                {menuAbierto ? 'Cerrar ▴' : 'Ver todas ▾'}
-              </button>}
-            </div>
-          </nav>
-        )}
+        {!isAdmin && menu.length > 0 && <CategoryMenu menu={menu} current={pathname === '/catalogo' ? currentCat ?? '' : null} />}
       </header>
     </>
   );

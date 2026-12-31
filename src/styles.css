@@ -190,7 +190,7 @@ h3 { font-size: 0.95rem; font-weight: 700; }
 .footer a { color: var(--texto); }
 
 /* ---------- Admin ---------- */
-.admin-nav { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0; border-bottom: 1px solid var(--borde); margin-bottom: 16px; }
+.admin-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--borde); margin-bottom: 16px; }
 .admin-nav a { flex: none; color: var(--texto); text-decoration: none; padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; }
 .admin-nav a.active { background: var(--naranja); color: var(--negro); }
 .zona-carga { border: 2px dashed var(--borde); border-radius: var(--radio); padding: 28px 16px; text-align: center; cursor: pointer; }
@@ -263,20 +263,23 @@ h1, h2 { letter-spacing: 0.03em; }
 .header-buscar:focus-within { border-color: var(--naranja); background: var(--superficie); }
 .header-buscar input { flex: 1; border: 0; background: transparent; outline: none; height: 100%; color: var(--texto); min-width: 0; }
 @media (min-width: 760px) { .header-buscar { display: flex; } }
-.menu-categorias { border-top: 1px solid var(--borde); background: var(--superficie); }
-.menu-categorias .contenedor { display: flex; align-items: flex-start; gap: 8px; padding-top: 6px; padding-bottom: 6px; }
-/* Celular: una fila que se desliza y el botón "Ver todas". Desde 760 px: hasta dos filas; si hay más, el mismo botón las muestra todas. */
-.menu-lista { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.menu-categorias { position: relative; background: var(--superficie); }
+.menu-categorias .contenedor { padding-top: 6px; padding-bottom: 6px; }
+.menu-pista { position: relative; }
+.menu-lista { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .menu-lista::-webkit-scrollbar { display: none; }
-.menu-lista.abierta { flex-wrap: wrap; max-height: 55vh; overflow-y: auto; }
-.menu-ver-todas { flex: none; border: 1px solid var(--borde); background: var(--superficie-2); color: var(--texto); font: inherit; font-size: 0.78rem; font-weight: 700; padding: 6px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
-@media (min-width: 760px) {
-  .menu-lista { flex-wrap: wrap; gap: 2px 4px; }
-  .menu-lista:not(.abierta) { max-height: 70px; overflow: hidden; }
-}
-.menu-categorias a { flex: none; color: var(--texto-2); text-decoration: none; font-size: 0.82rem; font-weight: 600; line-height: 20px; padding: 7px 12px; border-radius: 999px; white-space: nowrap; }
-.menu-categorias a:hover { color: var(--texto); background: var(--superficie-2); }
-.menu-categorias a.activa { color: var(--marino); background: #fde7d6; }
+.menu-lista a, .menu-lista button { flex: none; border: 0; background: transparent; cursor: pointer; font-family: inherit; color: var(--texto-2); text-decoration: none; font-size: 0.82rem; font-weight: 600; line-height: 20px; padding: 7px 12px; border-radius: 999px; white-space: nowrap; }
+.menu-lista a:hover, .menu-lista button:hover, .menu-lista button[aria-expanded='true'] { color: var(--texto); background: var(--superficie-2); }
+.menu-lista .activa { color: var(--marino); background: #fde7d6; }
+/* Flechas para correr la fila: solo salen hacia donde hay más categorías. */
+.menu-flecha { position: absolute; top: 0; bottom: 0; z-index: 1; width: 52px; border: 0; padding: 0 0 3px; cursor: pointer; color: var(--naranja-texto); font-size: 1.7rem; font-weight: 700; line-height: 1; }
+.menu-flecha-der { right: 0; text-align: right; background: linear-gradient(to right, transparent, var(--superficie) 45%); }
+.menu-flecha-izq { left: 0; text-align: left; background: linear-gradient(to left, transparent, var(--superficie) 45%); }
+/* Lista desplegable de subcategorías */
+.submenu { position: absolute; top: 100%; z-index: 5; width: 240px; max-height: 60vh; overflow-y: auto; display: grid; padding: 6px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 0 0 12px 12px; box-shadow: 0 10px 24px rgba(11, 33, 48, 0.16); }
+.submenu a { padding: 10px 12px; border-radius: 8px; color: var(--texto); text-decoration: none; font-size: 0.86rem; }
+.submenu a:hover { background: var(--superficie-2); }
+.submenu .activa { background: #fde7d6; }
 
 /* Banner de portada */
 .hero { background: radial-gradient(ellipse at 20% 0%, #1d5480 0%, var(--marino-2) 35%, var(--marino) 80%); color: var(--blanco); padding: 40px 0 44px; }
@@ -636,3 +639,8 @@ h1, h2 { letter-spacing: 0.03em; }
   .header-nav .cart-link { background: rgba(255, 255, 255, 0.1); }
   .header-nav .cart-link:hover { background: rgba(255, 255, 255, 0.2); }
 }
+
+/* Panel: categorías principales */
+.cat-opciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 12px; }
+.cat-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cat-grupo > div:first-child { flex: 1 1 260px; }
