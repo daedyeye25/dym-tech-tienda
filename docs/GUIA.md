@@ -12,7 +12,7 @@ Unos 20 minutos. Todo es gratis y no pide tarjeta.
 
 1. En el menú izquierdo: **SQL Editor > New query**.
 2. Copia todo el contenido de [`supabase/schema.sql`](../supabase/schema.sql), pégalo y pulsa **Run**. Debe decir "Success".
-   Luego, en otra consulta, haz lo mismo con [`supabase/tasa_bcv.sql`](../supabase/tasa_bcv.sql): activa la actualización automática de la Tasa BCV cada 30 minutos. Haz lo mismo con [`supabase/tasa_usdt.sql`](../supabase/tasa_usdt.sql), que actualiza el promedio USDT de las recargas Zinli.
+   Luego, en otra consulta, haz lo mismo con [`supabase/tasa_bcv.sql`](../supabase/tasa_bcv.sql): activa la actualización automática de la Tasa BCV cada 30 minutos. Haz lo mismo con [`supabase/tasa_usdt.sql`](../supabase/tasa_usdt.sql), que actualiza el precio USDT de las recargas Zinli.
 
 ## 3. Desactivar el registro público
 

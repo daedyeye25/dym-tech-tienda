@@ -145,7 +145,7 @@ create table if not exists public.rates (
 );
 alter table public.rates add column if not exists tasa_bcv numeric(14, 4) check (tasa_bcv > 0);
 alter table public.rates add column if not exists tasa_bcv_at timestamptz;
--- Promedio USDT de alcambio.app para las recargas Zinli: se actualiza solo (supabase/tasa_usdt.sql), solo lectura.
+-- USDT de alcambio.app (el más alto entre compra y venta) para las recargas Zinli: se actualiza solo (supabase/tasa_usdt.sql), solo lectura.
 alter table public.rates add column if not exists usdt_prom numeric(14, 4) check (usdt_prom > 0);
 alter table public.rates add column if not exists usdt_prom_at timestamptz;
 -- Interruptores generales: apagan Krece o Cashea en toda la tienda sin borrar lo marcado en cada producto.

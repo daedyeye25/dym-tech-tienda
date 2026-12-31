@@ -6,7 +6,7 @@ export interface Rates {
   bcv: number | null; // Precio BCV (Bs por USD) para Krece
   tasa_bcv: number | null; // Tasa BCV oficial (se actualiza sola): precio en Bs = tasa × precio transferencia
   tasa_bcv_at?: string | null;
-  usdt_prom: number | null; // Promedio USDT de alcambio.app (se actualiza solo): total en Bs de las recargas Zinli
+  usdt_prom: number | null; // USDT de alcambio.app, el más alto entre compra y venta (se actualiza solo): total en Bs de las recargas Zinli
   usdt_prom_at?: string | null;
   krece_on: boolean; // interruptor general de Krece en la tienda
   cashea_on: boolean; // interruptor general de Cashea

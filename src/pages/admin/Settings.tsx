@@ -63,7 +63,7 @@ function RatesForm() {
       <p className="small muted">
         Precio Krece = precio divisa / USDT (redondeado hacia arriba al dólar) × Precio USDT ÷ Precio BCV, y el resultado redondeado normal al dólar.
         Con ese precio se calculan la inicial y las cuotas. Mientras falte alguna tasa, la calculadora Krece no se muestra.
-        <br />Promedio USDT: es informativo y se actualiza solo cada 30 minutos desde alcambio.app. Con él se calcula el total en bolívares de las recargas Zinli; Krece sigue usando el Precio USDT que escribes aquí.
+        <br />USDT para Zinli: es el precio más alto entre compra y venta de alcambio.app; es informativo y se actualiza solo cada 30 minutos. Con él se calcula el total en bolívares de las recargas Zinli; Krece sigue usando el Precio USDT que escribes aquí.
         <br />Tasa BCV: es informativa y se actualiza sola cada 30 minutos con la tasa oficial. Precio en bolívares = Tasa BCV × precio de transferencia.
       </p>
       <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
@@ -81,7 +81,7 @@ function RatesForm() {
           {tasa.at && <span className="small muted" style={{ whiteSpace: 'nowrap' }}>Actualizada: {shortDate(tasa.at)}</span>}
         </div>
         <div className="campo" style={{ flex: 1, minWidth: 160 }}>
-          <label htmlFor="usdt-prom">Promedio USDT (Bs) · automático</label>
+          <label htmlFor="usdt-prom">USDT para Zinli (Bs) · automático</label>
           <input id="usdt-prom" className="input" readOnly disabled value={prom.v != null ? prom.v.toLocaleString('es-VE', { maximumFractionDigits: 4 }) : 'Sin datos aún'} />
           {prom.at && <span className="small muted" style={{ whiteSpace: 'nowrap' }}>Actualizado: {shortDate(prom.at)}</span>}
         </div>

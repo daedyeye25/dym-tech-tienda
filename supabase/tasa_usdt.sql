@@ -1,7 +1,7 @@
 -- =====================================================================
--- DYM TECH — Promedio USDT automático (solo Supabase; ejecutar DESPUÉS de schema.sql)
--- Cada 30 minutos la base de datos consulta el promedio USDT (Binance P2P) de
--- alcambio.app, el que usa Daniel, y lo guarda en rates.usdt_prom. Con él se
+-- DYM TECH — USDT automático para Zinli (solo Supabase; ejecutar DESPUÉS de schema.sql)
+-- Cada 30 minutos la base de datos consulta el USDT (Binance P2P) de alcambio.app
+-- y guarda el más alto entre compra y venta en rates.usdt_prom. Con él se
 -- calcula el total en bolívares de las recargas Zinli. No toca el "Precio USDT"
 -- que se escribe a mano para Krece.
 -- Es la consulta que hace su propia página, no un servicio con garantía: si deja
@@ -12,7 +12,7 @@
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
 
--- Lee la respuesta más reciente (últimas 2 h) y, si es válida, actualiza el promedio.
+-- Lee la respuesta más reciente (últimas 2 h) y, si es válida, actualiza el precio.
 create or replace function public.apply_usdt_prom()
 returns numeric
 language plpgsql
@@ -31,8 +31,11 @@ begin
      and r.content like '{"data":{"getBinanceP2PAverages":{%'
    order by r.created desc
    limit 1;
-  -- Promedio de compra y venta, igual que en alcambio.app/tasas.
-  v_new := round(((v_body ->> 'sellAverage')::numeric + (v_body ->> 'buyAverage')::numeric) / 2, 2);
+  if v_body ->> 'sellAverage' is null or v_body ->> 'buyAverage' is null then
+    return null;
+  end if;
+  -- El más alto entre compra y venta (decidido por Daniel).
+  v_new := round(greatest((v_body ->> 'sellAverage')::numeric, (v_body ->> 'buyAverage')::numeric), 2);
   if v_new is null or v_new <= 0 then
     return null;
   end if;
