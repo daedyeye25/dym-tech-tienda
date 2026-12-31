@@ -61,6 +61,7 @@ function RatesForm() {
       <p className="small muted">
         Precio Krece = precio divisa / USDT (redondeado hacia arriba al dólar) × Precio USDT ÷ Precio BCV, y el resultado redondeado normal al dólar.
         Con ese precio se calculan la inicial y las cuotas. Mientras falte alguna tasa, la calculadora Krece no se muestra.
+        <br />El Precio USDT también se usa para el total en bolívares de las recargas Zinli: mantenlo al día.
         <br />Tasa BCV: es informativa y se actualiza sola cada 30 minutos con la tasa oficial. Precio en bolívares = Tasa BCV × precio de transferencia.
       </p>
       <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
